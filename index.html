@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="color-scheme" content="light" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+  /><title>Still — Ambient playground</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f3eb;
+      color: #24251f;
+      font:
+        16px Georgia,
+        serif;
+    }
+    main {
+      width: min(960px, 92%);
+      margin: auto;
+      padding: 28px 0;
+    }
+    header,
+    .row,
+    .controls,
+    .toggles,
+    .devices,
+    button,
+    .transport {
+      display: flex;
+      align-items: center;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      border-bottom: 1px solid #cbc9be;
+      padding-bottom: 17px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+      font-weight: 400;
+    }
+    h1 {
+      font-size: 46px;
+      letter-spacing: -3px;
+      line-height: 1;
+    }
+    h1 i {
+      display: inline-block;
+      width: 24px;
+      height: 8px;
+      background: #ed5724;
+      box-shadow:
+        8px -8px #ed5724,
+        0 -16px #ed5724;
+      margin-right: 17px;
+    }
+    small,
+    .mono,
+    button,
+    output,
+    summary {
+      font:
+        bold 12px "SFMono-Regular",
+        Consolas,
+        "Liberation Mono",
+        monospace;
+    }
+    small,
+    .mono {
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #59584f;
+    }
+    .devices {
+      justify-content: center;
+      gap: 6%;
+      padding: 54px 0 50px;
+      background: radial-gradient(
+        ellipse at center,
+        #e5e1d666,
+        transparent 70%
+      );
+    }
+    figure {
+      margin: 0;
+      width: 61%;
+      text-align: center;
+    }
+    figure + figure {
+      width: 23%;
+    }
+    figcaption {
+      margin-top: 30px;
+    }
+    .case {
+      position: relative;
+      border-radius: 5% / 16%;
+      background: linear-gradient(159deg, #4b4c48, #252624 80%);
+      box-shadow:
+        inset 0 2px 2px #ffffff66,
+        inset 0 -3px 4px #1118,
+        0 6px #1c1d19,
+        0 9px 5px #251d1355,
+        0 17px 22px -6px #38261266;
+      display: flex;
+      align-items: center;
+      padding: 4%;
+      gap: 4%;
+    }
+    .case:before {
+      position: absolute;
+      content: "";
+      width: 11%;
+      height: 4%;
+      background: linear-gradient(#ff975c, #d44a10);
+      bottom: 100%;
+      right: 12%;
+      border-radius: 3px 3px 0 0;
+    }
+    .glass {
+      width: 86%;
+      padding: 2%;
+      background: linear-gradient(160deg, #1d1e1c, #080907);
+      border-radius: 4% / 12%;
+      box-shadow:
+        0 1px 1px #fff5,
+        inset 0 3px 5px #000;
+    }
+    .grille {
+      align-self: stretch;
+      width: 10%;
+      background: radial-gradient(
+          circle,
+          #171815 28%,
+          #6666 35%,
+          transparent 47%
+        )
+        center/20% 6.25%;
+    }
+    figure + figure .case {
+      padding: 8%;
+      border-radius: 17%;
+      background: linear-gradient(145deg, #fffef7, #d7d2c2);
+      box-shadow:
+        inset 0 3px 3px white,
+        inset 0 -3px 5px #91897766,
+        0 6px #ada795,
+        0 9px 5px #251d1344,
+        0 17px 22px -6px #38261266;
+    }
+    figure + figure .glass {
+      width: 100%;
+      padding: 6%;
+      border-radius: 14%;
+    }
+    figure + figure .case:before {
+      width: 21%;
+      height: 3%;
+      right: 22%;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+    }
+    h2 {
+      font-size: 30px;
+      letter-spacing: -1px;
+    }
+    .toggles,
+    .controls,
+    .transport {
+      gap: 8px;
+    }
+    button {
+      background: transparent;
+      border: 1px solid #c5c3b8;
+      border-radius: 10px;
+      color: inherit;
+      min-height: 44px;
+      justify-content: center;
+      padding: 0 14px;
+      cursor: pointer;
+      gap: 8px;
+      touch-action: manipulation;
+    }
+    button:hover {
+      border-color: #68675c;
+    }
+    button:active {
+      transform: translateY(2px);
+    }
+    :focus-visible {
+      outline: 3px solid #2663b9;
+      outline-offset: 3px;
+    }
+    [aria-pressed]:before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: #bbb9ae;
+      border-radius: 50%;
+    }
+    [aria-pressed="true"],
+    #play {
+      background: #292a24;
+      color: white;
+    }
+    [aria-pressed="true"]:before {
+      background: #ff8454;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin: 17px 0 28px;
+    }
+    .keys button {
+      background: linear-gradient(#fffef9, #eae7dd);
+      box-shadow:
+        0 4px #c3bfb1,
+        0 6px 5px #44372224,
+        inset 0 0 0 3px #fff6;
+      flex-direction: column;
+      padding: 13px 2px 12px;
+      font-size: 14px;
+    }
+    .keys canvas {
+      width: 38px;
+      image-rendering: pixelated;
+    }
+    .keys button:active {
+      box-shadow: 0 1px #aaa699;
+    }
+    .keys .lit {
+      border-color: #ba4319;
+      box-shadow: 0 4px #c34b1f;
+    }
+    .transport {
+      gap: 16px;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      accent-color: #ce471c;
+      height: 44px;
+      margin: 0;
+      cursor: pointer;
+    }
+    #play {
+      min-width: 94px;
+    }
+    .note {
+      margin-top: 19px;
+      border-top: 1px solid #cbc9be;
+      padding: 20px 0;
+      display: grid;
+      grid-template-columns: 1fr 1.55fr;
+      gap: 20px;
+    }
+    .note p {
+      font-size: 18px;
+      line-height: 1.45;
+    }
+    #now {
+      font-size: 26px;
+      letter-spacing: -0.6px;
+    }
+    summary {
+      cursor: pointer;
+      padding: 14px 0;
+    }
+    details {
+      border-top: 1px solid #cbc9be;
+      line-height: 1.55;
+    }
+    details p {
+      max-width: 68ch;
+    }
+    pre {
+      overflow: auto;
+      font-size: 13px;
+    }
+    @media (max-width: 700px) {
+      main {
+        padding: 16px 0;
+      }
+      h1 {
+        font-size: 35px;
+      }
+      small,
+      .mono {
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      .devices {
+        padding: 38px 0 32px;
+        gap: 4%;
+      }
+      figure {
+        width: 70%;
+      }
+      figure + figure {
+        width: 26%;
+      }
+      figcaption {
+        margin-top: 21px;
+      }
+      .row {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      h2 {
+        font-size: 23px;
+      }
+      button {
+        padding: 0 9px;
+      }
+      .keys {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 11px 8px;
+        margin: 12px 0 21px;
+      }
+      .keys button {
+        grid-column: span 2;
+        font-size: 12px;
+        padding: 9px 0;
+      }
+      .keys button:nth-child(n + 4) {
+        grid-column: span 3;
+        flex-direction: row;
+      }
+      .keys canvas {
+        width: 30px;
+      }
+      .transport {
+        gap: 8px;
+      }
+      #play {
+        min-width: 74px;
+      }
+      .note {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        margin-top: 12px;
+        padding: 14px 0;
+      }
+      .note p {
+        font-size: 17px;
+      }
+      #now {
+        font-size: 23px;
+      }
+    }
+    @media (max-width: 390px) {
+      .toggles {
+        gap: 4px;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      .toggles button {
+        padding: 0 6px;
+        font-size: 11px;
+      }
+      .keys button {
+        font-size: 11px;
+      }
+    }
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+    #why {
+      white-space: pre-line;
+      text-wrap: pretty;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    [aria-pressed="true"]:before {
+      border-radius: 1px;
+      transform: rotate(45deg);
+    }
+    [aria-pressed="false"]:before {
+      background: #858478;
+    }
+    input::-webkit-slider-thumb {
+      transform: scale(1.24);
+    }
+    @media (max-width: 700px) {
+      small,
+      .mono {
+        font-size: 11px;
+      }
+      .keys button,
+      button,
+      summary {
+        font-size: 13px;
+      }
+      figure {
+        width: 66%;
+      }
+      figure + figure {
+        width: 30%;
+      }
+      .devices {
+        padding: 32px 0 27px;
+      }
+      .toggles button {
+        font-size: 12px;
+      }
+    }
+    @media (max-width: 360px) {
+      .keys button {
+        font-size: 12px;
+      }
+      .toggles button {
+        gap: 4px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1><i></i>Still</h1>
+      <small>Ambient playground</small>
+    </header>
+    <section class="devices" aria-label="Simulated displays">
+      <figure>
+        <div class="case">
+          <div class="glass"><canvas id="bar" role="img"></canvas></div>
+          <div class="grille"></div>
+        </div>
+        <figcaption class="mono">Bar / 80 × 24</figcaption>
+      </figure>
+      <figure>
+        <div class="case">
+          <div class="glass"><canvas id="tile" role="img"></canvas></div>
+        </div>
+        <figcaption class="mono">Tile / 32²</figcaption>
+      </figure>
+    </section>
+    <div class="row">
+      <h2>Send a signal</h2>
+      <div class="toggles">
+        <button aria-pressed="false" id="quiet">Quiet</button
+        ><button aria-pressed="false" id="offline">Offline</button>
+      </div>
+    </div>
+    <div class="keys" id="keys"></div>
+    <div class="transport">
+      <button id="play">Ⅱ Pause</button
+      ><output id="time" aria-live="off"></output
+      ><input
+        id="seek"
+        aria-label="Simulation time in seconds"
+        type="range"
+        min="0"
+        max="120"
+        value="0"
+      /><button id="reset">↺ Reset</button>
+    </div>
+    <section class="note" role="status">
+      <div id="now"></div>
+      <p id="why"></p>
+    </section>
+    <details>
+      <summary>Under the glass · policy &amp; event data</summary>
+      <p>
+        Both displays read the same signals. Highest priority wins; the newest
+        breaks ties. A repeat refreshes that source. Lower priorities can return
+        until their lifetime ends. Quiet admits only the timer. Offline drops
+        incoming remote signals and hides cached ones, but time keeps passing.
+        The timer runs locally.
+      </p>
+      <p>
+        Scrub to pause. Editing the past replaces the future. At two minutes the
+        simulation stops; the clock keeps local time while playing. Reset starts
+        fresh. All signals are fictional and stay in this tab.
+      </p>
+      <pre id="data"></pre>
+    </details>
+  </main>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const sources = {
+      courier: [
+        "Courier",
+        "Courier arriving",
+        "AT DOOR",
+        "DOOR",
+        4,
+        20,
+        "#ff9958",
+        "00022222000/00211111200/02222222220/02112111220/02112111220/02112111220/02111111220/02112221220/02111111220/02222222220",
+      ],
+      laundry: [
+        "Laundry",
+        "Laundry finished",
+        "WASHED",
+        "DONE",
+        2,
+        55,
+        "#68d8fa",
+        "02222222220/02121133220/02222222220/02113331120/02131113120/02131113120/02132223120/02113331120/02222222220/02000000200",
+      ],
+      meeting: [
+        "Meeting",
+        "Meeting starting",
+        "MEETING",
+        "MEET",
+        3,
+        30,
+        "#caa3ff",
+        "00200000200/02222222220/00200000200/02222222220/02111111120/02121212120/02111111120/02121211120/02222222220",
+      ],
+      timer: [
+        "Kitchen timer",
+        "Kitchen timer finished",
+        "TIME UP",
+        "RING",
+        5,
+        12,
+        "#ff7157",
+        "00002220000/00000200000/22022222022/00211311200/02111311120/02111333120/02111111120/00211111200/00022222000/00200000200",
+      ],
+      deploy: [
+        "Deploy",
+        "Deployment complete",
+        "SHIPPED",
+        "LIVE",
+        1,
+        40,
+        "#88e3a5",
+        "00000200000/00002220000/00022222000/00021312000/00022222000/00222222200/02222222220/02022222020/00000300000/00003330000/00000300000",
+      ],
+    };
+    // The append-only stream is also the replay format. Times are simulation seconds.
+    function decide(stream, t) {
+      const cache = new Map(),
+        dropped = new Map();
+      let quiet = false,
+        offline = false;
+      for (const e of stream) {
+        if (e.at > t) break;
+        if (e.kind === "quiet") quiet = e.on;
+        else if (e.kind === "offline") offline = e.on;
+        else if (offline && !e.local) dropped.set(e.kind, e);
+        else {
+          cache.set(e.kind, e);
+          dropped.delete(e.kind);
+        }
+      }
+      const live = [...cache.values()]
+        .filter((e) => t < e.at + e.ttl)
+        .sort((a, b) => b.priority - a.priority || b.seq - a.seq);
+      const winner = live.find(
+        (e) => (!offline || e.local) && (!quiet || e.priority >= 5),
+      );
+      return { winner, offline, quiet, live, cache, dropped };
+    }
+    let stream = [],
+      t = 0,
+      base = Date.now(),
+      running = true,
+      mark = performance.now();
+    function advance() {
+      const n = performance.now();
+      if (running) {
+        if (!stream.length && t === 0) base = Date.now();
+        else t = Math.min(120, t + (n - mark) / 1000);
+      }
+      mark = n;
+      if (t >= 120) running = false;
+    }
+    function add(kind) {
+      advance();
+      if (t >= 120) return;
+      stream = stream.filter((e) => e.at <= t);
+      const state = decide(stream, t),
+        s = sources[kind];
+      const e = { kind, at: Math.floor(t), seq: stream.length };
+      if (s)
+        Object.assign(e, {
+          priority: s[4],
+          ttl: s[5],
+          local: kind === "timer",
+        });
+      else e.on = !state[kind];
+      stream.push(e);
+      last = "";
+      render();
+    }
+    const glyphs = {
+      A: "25755",
+      B: "65656",
+      C: "34443",
+      D: "65556",
+      E: "74647",
+      F: "74644",
+      G: "34553",
+      H: "55755",
+      I: "72227",
+      J: "11152",
+      K: "55655",
+      L: "44447",
+      M: "57755",
+      N: "57555",
+      O: "25552",
+      P: "65644",
+      Q: "25573",
+      R: "65655",
+      S: "34216",
+      T: "72222",
+      U: "55557",
+      V: "55552",
+      W: "55775",
+      X: "55255",
+      Y: "55222",
+      Z: "71247",
+      0: "75557",
+      1: "26227",
+      2: "71747",
+      3: "71717",
+      4: "55711",
+      5: "74717",
+      6: "74757",
+      7: "71111",
+      8: "75757",
+      9: "75717",
+      ":": "02020",
+      " ": "00000",
+    };
+    const amber = "#ffbb62",
+      cream = "#fff0cf";
+    function matrix(c, w, h, key = false) {
+      const p = 8;
+      c.width = w * p;
+      c.height = h * p;
+      const ctx = c.getContext("2d");
+      function dot(x, y, col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x * p, y * p, key ? p : p - 1, key ? p : p - 1);
+      }
+      if (!key)
+        for (let i = 0; i < w; i++)
+          for (let j = 0; j < h; j++) dot(i, j, "#252622");
+      function text(msg, x, y, col, k = 1, gap = k) {
+        for (const ch of msg) {
+          [...glyphs[ch]].forEach((bits, r) => {
+            for (let a = 0; a < 3 * k; a++)
+              if (bits & (4 >> Math.floor(a / k)))
+                for (let b = 0; b < k; b++) dot(x + a, y + r * k + b, col);
+          });
+          x += 3 * k + gap;
+        }
+      }
+      function icon(s, x, y) {
+        s[7].split("/").forEach((row, j) =>
+          [...row].forEach((v, i) => {
+            if (+v)
+              dot(
+                x + i,
+                y + j,
+                key
+                  ? ["", "#fff9e9", "#302f2a", s[6]][v]
+                  : ["", "#443f36", s[6], cream][v],
+              );
+          }),
+        );
+      }
+      return { dot, text, icon };
+    }
+    for (const [id, s] of Object.entries(sources)) {
+      const b = document.createElement("button"),
+        c = document.createElement("canvas");
+      matrix(c, 11, 11, true).icon(s, 0, 0);
+      c.setAttribute("aria-hidden", "true");
+      b.append(c, s[0]);
+      b.id = id;
+      b.title = s[1];
+      b.onclick = () => add(id);
+      $("keys").append(b);
+    }
+    function draw(id, state, date) {
+      const wide = id === "bar",
+        w = wide ? 80 : 32,
+        h = wide ? 24 : 32,
+        c = $(id),
+        { dot, text, icon } = matrix(c, w, h),
+        e = state.winner;
+      const clock = date.toTimeString().slice(0, 5),
+        day = (date.getDay() + 6) % 7;
+      // One-pixel date rail, Monday first.
+      for (let i = 0; i < 7; i++)
+        for (let j = 0; j < (wide ? 9 : 3); j++)
+          dot(2 + i * (wide ? 11 : 4) + j, 0, i === day ? amber : "#574e40");
+      c.setAttribute(
+        "aria-label",
+        `${id}: ${e ? sources[e.kind][1] : date.toDateString() + " " + clock}`,
+      );
+      if (e) {
+        const s = sources[e.kind];
+        icon(s, wide ? 5 : 10, wide ? 7 : 4);
+        text(wide ? s[2] : s[3], wide ? 21 : 3, wide ? 7 : 18, s[6], 2, wide ? 2 : 1);
+        for (let i = 0; i < Math.ceil((1 - (t - e.at) / e.ttl) * (w - 4)); i++)
+          dot(i + 2, h - 2, s[6]);
+        return;
+      }
+      const stamp = date
+        .toLocaleDateString("en-US", { month: "short", day: "2-digit" })
+        .toUpperCase();
+      if (wide) {
+        for (let x = -7; x <= 7; x++)
+          for (let y = -7; y <= 3; y++)
+            if (x * x + y * y <= 49)
+              dot(x + 13, y + 13, y < 0 ? amber : "#ff834b");
+        for (let x = 0; x < 23; x++)
+          for (let y = 0; y < 3; y++)
+            if ((x + y * 4) % 9 < 6)
+              dot(2 + x, 18 + y * 2, ["#e96c40", "#ad5838", "#764534"][y]);
+        text(clock, 32, 3, cream, 2);
+        text(
+          date.toDateString().slice(0, 3).toUpperCase() + " " + stamp,
+          32,
+          17,
+          amber,
+        );
+      } else {
+        text(clock.slice(0, 2), 9, 3, cream, 2);
+        text(clock.slice(3), 9, 15, amber, 2);
+        text(stamp, 5, 27, cream);
+      }
+    }
+    let last = "";
+    function render() {
+      const sec = Math.floor(t),
+        key = [
+          sec,
+          stream.length,
+          stream.at(-1)?.kind,
+          running,
+          Math.floor((base + t * 1000) / 1000),
+        ].join("/");
+      if (last === key) return;
+      last = key;
+      const state = decide(stream, t),
+        { winner: w, offline, quiet, live, cache, dropped } = state,
+        date = new Date(base + t * 1000);
+      for (const id of ["bar", "tile"]) draw(id, state, date);
+      for (const b of document.querySelectorAll(".keys button,.toggles button"))
+        b.disabled = t >= 120;
+      $("seek").setAttribute("aria-valuetext", `${sec} of 120 seconds`);
+      $("play").textContent = running
+        ? "Ⅱ Pause"
+        : t >= 120
+          ? "Replay"
+          : "▶ Play";
+      $("time").textContent =
+        `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      $("seek").value = sec;
+      for (const id of ["offline", "quiet"])
+        $(id).setAttribute("aria-pressed", state[id]);
+      for (const id in sources) $(id).classList.toggle("lit", id === w?.kind);
+      const name = (e) => sources[e.kind][0],
+        lines = [];
+      if (w)
+        lines.push(
+          `${name(w)} has priority ${w.priority} of 5, until ${Math.floor((w.at + w.ttl) / 60)}:${String((w.at + w.ttl) % 60).padStart(2, "0")}.`,
+        );
+      for (const e of live)
+        if (e !== w)
+          lines.push(
+            `${name(e)} ${offline && !e.local ? "hidden while offline" : quiet ? "muted by quiet mode" : `waits behind ${name(w)} (${e.priority} < ${w.priority})`}.`,
+          );
+      for (const e of dropped.values())
+        lines.push(`${name(e)} dropped offline.`);
+      const expired = [...cache.values()]
+        .filter((e) => !live.includes(e))
+        .map(name);
+      if (expired.length) lines.push(`Expired: ${expired.join(", ")}.`);
+      if (!w && !lines.length)
+        lines.push(
+          offline
+            ? "Remote signals are disconnected. The kitchen timer still works."
+            : quiet
+              ? "Only the kitchen timer can interrupt quiet mode."
+              : "Tap Laundry, then Courier. Watch what happens when they both need your attention.",
+        );
+      if (!running && t >= 120)
+        lines.push("End of replay. Reset or rewind to send signals.");
+      const set = (id, value) => {
+        if ($(id).textContent !== value) $(id).textContent = value;
+      };
+      set("now", w ? sources[w.kind][1] : "Local clock");
+      set("why", lines.join("\n"));
+      set(
+        "data",
+        JSON.stringify(stream.filter((e) => e.at <= t).slice(-5), null, 2),
+      );
+    }
+    for (const id of ["quiet", "offline"]) $(id).onclick = () => add(id);
+    $("seek").oninput = (e) => {
+      advance();
+      running = false;
+      t = +e.target.value;
+      render();
+    };
+    $("play").onclick = () => {
+      advance();
+      if (t >= 120) t = 0;
+      running = !running;
+      render();
+    };
+    $("reset").onclick = () => {
+      stream = [];
+      base = Date.now();
+      t = 0;
+      running = true;
+      mark = performance.now();
+      last = "";
+      render();
+    };
+    render();
+    setInterval(() => {
+      advance();
+      render();
+    }, 100);
+  </script>
+</html>
