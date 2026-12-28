@@ -267,6 +267,8 @@
       grid-template-columns: 1fr 1.55fr;
       gap: 20px;
     }
+    #dismiss { margin-top: 10px; min-height: 44px; }
+    #dismiss[hidden] { display: none; }
     .note p {
       font-size: 18px;
       line-height: 1.45;
@@ -473,7 +475,10 @@
       /><button id="reset">↺ Reset</button>
     </div>
     <section class="note" role="status">
-      <div id="now"></div>
+      <div>
+        <div id="now"></div>
+        <button id="dismiss" hidden>Dismiss</button>
+      </div>
       <p id="why"></p>
     </section>
     <details>
@@ -483,7 +488,7 @@
         breaks ties. A repeat refreshes that source. Lower priorities can return
         until their lifetime ends. Quiet admits only the timer. Offline drops
         incoming remote signals and hides cached ones, but time keeps passing.
-        The timer runs locally.
+        The timer runs locally. Dismiss clears only the alert you saw. Scrub back to undo.
       </p>
       <p>
         Scrub to pause. Editing the past replaces the future. At two minutes the
@@ -551,17 +556,25 @@
     // The append-only stream is also the replay format. Times are simulation seconds.
     function decide(stream, t) {
       const cache = new Map(),
-        dropped = new Map();
+        dropped = new Map(),
+        dismissed = new Map();
       let quiet = false,
         offline = false;
       for (const e of stream) {
         if (e.at > t) break;
         if (e.kind === "quiet") quiet = e.on;
         else if (e.kind === "offline") offline = e.on;
-        else if (offline && !e.local) dropped.set(e.kind, e);
+        else if (e.kind === "dismiss") {
+          const shown = cache.get(e.target);
+          if (shown && shown.seq === e.targetSeq && e.at < shown.at + shown.ttl) {
+            cache.delete(e.target);
+            dismissed.set(e.target, shown);
+          }
+        } else if (offline && !e.local) dropped.set(e.kind, e);
         else {
           cache.set(e.kind, e);
           dropped.delete(e.kind);
+          dismissed.delete(e.kind);
         }
       }
       const live = [...cache.values()]
@@ -570,7 +583,7 @@
       const winner = live.find(
         (e) => (!offline || e.local) && (!quiet || e.priority >= 5),
       );
-      return { winner, offline, quiet, live, cache, dropped };
+      return { winner, offline, quiet, live, cache, dropped, dismissed };
     }
     let stream = [],
       t = 0,
@@ -586,14 +599,18 @@
       mark = n;
       if (t >= 120) running = false;
     }
-    function add(kind) {
+    function add(kind, seen) {
       advance();
       if (t >= 120) return;
+      // Ignore stale taps before forking the replay or clearing a newer signal.
+      if (kind === "dismiss" && (!seen || decide(stream, t).winner !== seen)) return render();
       stream = stream.filter((e) => e.at <= t);
       const state = decide(stream, t),
         s = sources[kind];
       const e = { kind, at: Math.floor(t), seq: stream.length };
-      if (s)
+      if (kind === "dismiss") {
+        Object.assign(e, { target: seen.kind, targetSeq: seen.seq });
+      } else if (s)
         Object.assign(e, {
           priority: s[4],
           ttl: s[5],
@@ -786,6 +803,8 @@
           lines.push(
             `${name(e)} ${offline && !e.local ? "hidden while offline" : quiet ? "muted by quiet mode" : `waits behind ${name(w)} (${e.priority} < ${w.priority})`}.`,
           );
+      for (const e of state.dismissed.values())
+        lines.push(`${name(e)} dismissed.`);
       for (const e of dropped.values())
         lines.push(`${name(e)} dropped offline.`);
       const expired = [...cache.values()]
@@ -805,6 +824,11 @@
       const set = (id, value) => {
         if ($(id).textContent !== value) $(id).textContent = value;
       };
+      const dismiss = $("dismiss");
+      if ((!w || t >= 120) && document.activeElement === dismiss) $("play").focus();
+      dismiss.hidden = !w || t >= 120;
+      dismiss.setAttribute("aria-label", w ? `Dismiss ${name(w)}` : "Dismiss");
+      dismiss.onclick = () => add("dismiss", w);
       set("now", w ? sources[w.kind][1] : "Local clock");
       set("why", lines.join("\n"));
       set(
