@@ -523,6 +523,10 @@
       </details>
       <p role="status" id="feedback"></p>
       <div class="actions"><button id="send">Send now</button><button id="save">Save locally</button><button id="back">Back</button></div>
+      <div id="trial" hidden>
+        <p id="limits">Try this stamp against the doorbell. The scene URL includes the Bar text and art. Use sample data.</p>
+        <button id="race" aria-describedby="limits">Rehearse this signal →</button>
+      </div>
       <details id="transfer"><summary>Import or export · JSON</summary>
         <button id="export">Export design</button>
         <label>Import a Still v1 design into preview (2 KB max)<input type="file" accept=".json,application/json" id="import"></label>
@@ -888,7 +892,7 @@
         else feedback(design.priority===5 ? 'Urgent signals play even in Quiet.' : 'Higher priorities can interrupt. Quiet mode mutes this signal.');
       } catch (e) { feedback(e.message,true); }
       for (const id of ['bar','tile']) draw(id,{winner},new Date(base+t*1000));
-      $('save').disabled=$('export').disabled=!winner;
+      $('save').disabled=$('export').disabled=$('race').disabled=!winner;
       $('send').disabled=!winner || t>=120;
       if (winner && t>=120) feedback('Rewind or reset the playground before sending.');
     }
@@ -932,6 +936,16 @@
     $('back').onclick=()=>edit(false);
     document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('editor').hidden) edit(false); });
     $('send').onclick=()=>{ mount(draft()); edit(false); add('custom'); $('custom').focus(); };
+    $('trial').hidden = !/^https?:$/.test(location.protocol) || !location.pathname.endsWith('/playground.html');
+    $('race').onclick=()=>{
+      const d=draft();
+      if (d.ttl>60 || d.bar.length>6) {
+        feedback('For a stamped rehearsal use up to 6 Bar characters and 60 seconds. Shorten the draft and try again.',true);
+        return;
+      }
+      const rows=[[d.bar,0,d.ttl,d.priority,null,[d.icon,colors[d.color]]],['DOOR',5,10,5,10],['RAIN',8,4,1]];
+      location.href='rehearsal/#v2='+encodeURIComponent(JSON.stringify([rows,Math.min(9,d.ttl-1),null]));
+    };
     $('save').onclick=()=>{
       const d=draft();
       try { localStorage.setItem(slot,JSON.stringify(d)); }

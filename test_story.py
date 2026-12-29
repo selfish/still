@@ -54,6 +54,43 @@ class Story(unittest.TestCase):
             p.close()
         print('Comparison, acknowledgement and custom scene passed at',self.url)
 
+    def test_stamp_round_trip(self):
+        for width in (320, 1280):
+            mobile = width < 600
+            p = self.browser.new_page(viewport={'width': width, 'height': 800},
+                                      has_touch=mobile, is_mobile=mobile)
+            click = p.tap if mobile else lambda selector: p.locator(selector).press('Enter')
+            p.set_default_timeout(8000)
+            p.goto(self.url, timeout=25000)
+            click('#design')
+            p.fill('#long', 'TOOLONG'); click('#race')
+            expect(p.locator('#feedback')).to_contain_text('6 Bar')
+            p.fill('#long', 'TEA UP'); click('[title=Sky]')
+            click('#sketch summary'); click('#pixels button:first-child'); click('#sketch summary')
+            bits = p.evaluate('draft().icon')
+            self.assertTrue(p.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            click('#race')
+            expect(p.locator('#reason')).to_contain_text('DOOR wins')
+            click('#next')
+            expect(p.locator('#reason')).to_contain_text('TEA UP returns')
+            p.evaluate('scrollTo(0,0)')
+            p.screenshot(path=OUT/f'stamp-{width}.png')
+            click('#share'); self.assertIn('#v2=', p.url)
+            p.reload(timeout=25000)
+            expect(p.locator('.display').last).to_have_attribute('aria-label','Still: TEA UP')
+            click('#bench summary')
+            with p.expect_download() as d:
+                click('#exportClock')
+            frames = json.loads(d.value.path().read_text())['frames']
+            self.assertEqual([f['start'] for f in frames], [0,5,10])
+            for f in frames[::2]:
+                self.assertEqual([f['rgb'][i//7*32+i%7] for i in range(49)],
+                                 [int(b)*0x68d8fa for b in bits])
+            p.goto(p.url.replace(bits, '0'*49))
+            expect(p.locator('#notice')).to_contain_text('Invalid link')
+            click('#reset'); expect(p.locator('#notice')).to_be_empty()
+            p.close()
+
     def test_old_link(self):
         p = self.browser.new_page()
         p.goto(self.url+'?studio',wait_until='commit')

@@ -1,12 +1,15 @@
 # Still · Rehearse your notifications
 
+**[Verdict: narrow](CHALLENGE.md#decision).** Keep the simulator. For a fixed order, use an ordinary automation. No full product build.
+
 [![Still — The laundry can wait.](story/share.png)](https://still.nit.ai/)
 
 A doorbell should interrupt the laundry. A weather update shouldn’t interrupt the doorbell. And when the door is answered, is the laundry reminder still useful?
 
 **[Try the 3-alert experiment](https://still.nit.ai/)** with no sign-up or hardware. Switch the rule, acknowledge the doorbell or change the timing. Still uses the same inputs for every rule. It’s a prototype for people who already use a small display and are tired of debugging automations one notification at a time.
 
-- **Use your existing tools** for one alert, a simple queue or a fixed ordering. A script can implement the same decisions. The case for Still is being able to inspect and change them before they reach a real screen.
+- **Try your own interruption:** [Open Studio](https://still.nit.ai/playground.html?studio), change the cup, then choose **Rehearse this signal**. With the default TEA UP, the door wins at 9s. Press **Next change**: the door clears at 10s and your stamp returns. Set the first lifetime to 10s and it won't return. No save needed.
+- Stamped scenes fit six Bar characters and 60 seconds. Links include the stamp, color, labels and rules in a v2 fragment. Use invented data. Older text scenes still use v1. Clock replay includes the art; the Node-RED export uses text and color only. Tile remains in Studio.
 - **Try it on hardware:** [five real framebuffer samples](story/desk.json) from one AWTRIX 3 v0.98 replay. The test checks the samples against the exported pixels, not optics, continuous timing, user adoption or NG compatibility.
 - **Help decide whether to build this:** [share a collision or a simpler solution](https://github.com/selfish/still/issues/new?template=collision.yml). Please keep examples anonymous. No trackers, sign-up list, or unpublished cloud service.
 

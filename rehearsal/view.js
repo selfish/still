@@ -89,9 +89,11 @@ const glyphs = {
   " ": "00000",
 };
 
-function pixels(text, color) {
-  const offset = Math.floor((33 - 4 * text.length) / 2);
+function pixels(text, color, icon) {
+  const offset = Math.floor(((icon ? 41 : 33) - 4 * text.length) / 2);
   return Array.from({ length: 256 }, (_, pos) => {
+    if (icon && pos % 32 < 8)
+      return pos % 32 < 7 && icon[Math.floor(pos / 32)*7 + pos%32] === '1' ? parseInt(color.slice(1),16) : 0;
     const i = (pos % 32) - offset;
     const ch = text[Math.floor(i / 4)];
     const row = glyphs[ch]?.[Math.floor(pos / 32) - 1];
@@ -105,7 +107,7 @@ function display(lane, event) {
   lane.canvas.setAttribute("aria-label", lane.title + ": " + text);
   ctx.fillStyle = "#10120f";
   ctx.fillRect(0, 0, 256, 64);
-  pixels(text, color).forEach((rgb, i) => {
+  pixels(text, color, event?.icon).forEach((rgb, i) => {
     ctx.fillStyle = rgb ? color : "#22251f";
     ctx.fillRect((i % 32) * 8, Math.floor(i / 32) * 8, 6, 6);
   });
@@ -185,6 +187,7 @@ function values() {
       life.valueAsNumber,
       +rank.value,
       clear.value || clear.validity.badInput ? clear.valueAsNumber : null,
+      ...(row.stamp ? [row.stamp] : []),
     ];
   });
 }
@@ -258,6 +261,7 @@ function load(rows, t, quiet) {
   $("rows").replaceChildren();
   for (const e of list) {
     const row = el("div", "line");
+    if (e.icon) row.stamp = [e.icon, e.color];
     row.style.setProperty("--light", e.color);
     function input(label, val, type, max) {
       const l = el("label", "", label),
@@ -269,7 +273,7 @@ function load(rows, t, quiet) {
         if (type === "number") {
           field.min = label === "Start (s)" ? 0 : 1;
           field.max = max;
-        } else field.maxLength = 7;
+        } else field.maxLength = e.icon ? 6 : 7;
       }
       field.value = val;
       l.append(field);
@@ -349,7 +353,7 @@ $("next").onclick = () => {
 };
 $("share").onclick = async () => {
   const hash =
-    "#v1=" + encodeURIComponent(JSON.stringify([values(), time, model.quiet]));
+    (events.some(e => e.icon) ? "#v2=" : "#v1=") + encodeURIComponent(JSON.stringify([values(), time, model.quiet]));
   history.replaceState(null, "", hash);
   try {
     await navigator.clipboard.writeText(location.href);
@@ -368,8 +372,8 @@ function download(data, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 $("exportClock").onclick = () => {
-  const frames = model.tracks[2].map(({ start, end, text, color }) => ({
-    start, end, text, rgb: pixels(text, color),
+  const frames = model.tracks[2].map(({ start, end, text, color, icon }) => ({
+    start, end, text, rgb: pixels(text, color, icon),
   }));
   download({ version: 1, frames }, "still-clock.json");
 };
@@ -393,7 +397,7 @@ function openScene() {
     return;
   }
   try {
-    if (location.hash.startsWith("#v1=")) {
+    if (/^#v[12]=/.test(location.hash)) {
       if (location.hash.length > 1500) throw Error();
       const [rows, t, quiet = null] = JSON.parse(
         decodeURIComponent(location.hash.slice(4)),

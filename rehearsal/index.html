@@ -10,8 +10,11 @@
     />
     <title>Still · Rehearsal</title>
     <link rel="stylesheet" href="layout.css?v=3" />
-    <script defer src="engine.js?v=2"></script>
-    <script defer src="view.js?v=3"></script>
+    <meta property="og:title" content="Still · What gets the screen?" />
+    <meta property="og:image" content="https://still.nit.ai/story/share.png" />
+    <meta property="og:image:alt" content="Still kitchen example, not a preview of the shared scene" />
+    <script defer src="engine.js?v=3"></script>
+    <script defer src="view.js?v=4"></script>
   </head>
   <body>
     <main>
@@ -43,9 +46,9 @@
             min="0"
             value="9"
             aria-label="Time in seconds"
-          /><button id="next">Next change →</button>
+          /><button id="next">Next change</button>
         </div>
-        <p id="reason"></p>
+        <p id="reason" role="status"></p>
         <div id="outcomes" aria-label="Still outcomes"></div>
         <p class="baseline">
           Queue and Replace show arrivals only, without quiet or clears. NG also
@@ -111,7 +114,7 @@
           Use these rules with AWTRIX NG <span>Node-RED ↗</span>
         </summary>
         <p>
-          Export start, clear and quiet buttons. Run them in Node-RED to see
+          Export text and color, not stamps. Run start, clear and quiet buttons in Node-RED to see
           MQTT messages in Debug. Nothing publishes. Presses replace the example
           timings, including clear and quiet. For daily windows send true and
           false on <code>quiet</code> at the boundaries. Quiet starts off on
@@ -151,7 +154,7 @@
         >
         with fixed durations, no holds and no scrolling. Still runs before the
         device. Pixel lettering is illustrative, not a firmware emulator. Scene
-        links contain the labels and timings you enter, not the MQTT prefix.
+        links contain labels, timings and any stamps, not the MQTT prefix.
       </footer>
     </main>
   </body>

@@ -2,6 +2,16 @@
 
 **Yes, for a fixed kitchen rule.** Keep three deadlines and show the first live item in door → laundry → rain order. One Node-RED Function brings back the laundry after you answer the door. It even wins if repeated inputs are accidental. The [interactive comparison](https://still.nit.ai/) shows two deliberately simple defaults, not the limits of other tools.
 
+## Decision
+
+**Narrow. Keep the browser rehearsal; stop short of a product build.** For a fixed order, use the Node-RED rule below. Both rules recover laundry after an acknowledgement. The short rule also avoids extending the original deadline on a duplicate. Neither detects an unmarked stale event.
+
+What rehearsal adds is a way to inspect a near miss. [Try TEA UP in Studio](https://still.nit.ai/playground.html?studio) → **Rehearse this signal** → **Next change**. Answering at 10s restores tea. Change its lifetime to 10s and answering at that same instant is too late. Share the scene to explain the difference. [Quiet desk](https://still.nit.ai/rehearsal/#desk) shows a reminder expiring without ever appearing.
+
+**Demand is unknown.** The reports below describe real problems, some already solved. As of 29 December 2026, [Still’s issue history](https://github.com/selfish/still/issues?q=is%3Aissue) had no outside cases. We don't know how many people saw the prototype. Browser tests check controls, not whether newcomers understand them. The [five clock samples](story/desk.json) check pixels, not demand.
+
+**Stop rule:** no further feature work on demo evidence alone. Reconsider only if at least three independent users supply reproducible overlaps and at least two show a missed deadline or wrong winner that rehearsal helped them catch in their existing setup. If short rules explain the cases just as well, stop there. Even passing that bar calls for a separate build decision.
+
 ## Pick a tool by the job
 
 Documentation checked 29 December 2026. Only the Node-RED comparison below was executed here.

@@ -13,9 +13,15 @@ function scenario(rows) {
   if (!Array.isArray(rows) || rows.length < 2 || rows.length > 5)
     throw Error("Use two to five signals.");
   return rows.map((row, i) => {
-    if (!Array.isArray(row) || ![4, 5].includes(row.length))
+    if (!Array.isArray(row) || ![4, 5, 6].includes(row.length))
       throw Error("Invalid signal.");
-    const [text, at, life, rank, clear = null] = row;
+    const [text, at, life, rank, clear = null, stamp] = row;
+    if (row.length === 6 && (!Array.isArray(stamp) || stamp.length !== 2 ||
+        typeof stamp[0] !== 'string' || !/^[01]{49}$/.test(stamp[0]) || !stamp[0].includes('1') ||
+        !['#ffab66','#88e3a5','#68d8fa','#caa3ff','#ff8693'].includes(stamp[1])))
+      throw Error('Invalid Studio stamp.');
+    if (stamp && typeof text === 'string' && text.length > 6)
+      throw Error(`Signal ${i + 1}: use up to 6 characters beside a stamp.`);
     if (
       typeof text !== "string" ||
       !/^[A-Z0-9 :]{1,7}$/.test(text) ||
@@ -51,7 +57,8 @@ function scenario(rows) {
       rank,
       clear,
       seq: i,
-      color: colors[i],
+      color: stamp?.[1] ?? colors[i],
+      icon: stamp?.[0],
     };
   });
 }
