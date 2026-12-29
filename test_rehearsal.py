@@ -85,6 +85,31 @@ class Rehearsal(unittest.TestCase):
             p.get_by_label('Clear (s)').first.fill('24');self.assertTrue(p.is_disabled('#share'))
             p.close()
 
+    def test_clock(self):
+        from rehearsal.clock import read_plan
+        for width in (320, 1280):
+            p = self.page(width)
+            p.goto(self.url+'#desk')
+            p.click('#bench summary')
+            self.assertTrue(p.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            with p.expect_download() as dl:
+                p.click('#exportClock')
+            output = OUT/'still-clock.json'
+            dl.value.save_as(output)
+            plan = read_plan(output)
+            self.assertEqual([(f['start'],f['end'],f['text']) for f in plan],
+                             [(0,3,'BUILD'),(8,10,'CALL'),(14,15,'BUILD'),
+                              (15,23,'TESTS'),(23,24,'BUILD')])
+            for frame in plan:
+                p.fill('#seek',str(frame['start']))
+                seen = p.locator('.display').last.evaluate("""canvas => Array.from({length:256},(_,i)=>{
+                    const [r,g,b] = canvas.getContext('2d').getImageData((i%32)*8,Math.floor(i/32)*8,1,1).data;
+                    const c=(r<<16)+(g<<8)+b; return c===0x22251f ? 0 : c;})""")
+                self.assertEqual(frame['rgb'],seen)
+            p.fill('#to','2'); self.assertTrue(p.is_disabled('#exportClock'))
+            p.close()
+        print('Validated clock replay and canvas pixels from', self.url)
+
     def test_output(self):
         p=self.page(1280)
         p.locator('.line input[type=number]').nth(1).fill('4')

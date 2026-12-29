@@ -89,21 +89,26 @@ const glyphs = {
   " ": "00000",
 };
 
+function pixels(text, color) {
+  const offset = Math.floor((33 - 4 * text.length) / 2);
+  return Array.from({ length: 256 }, (_, pos) => {
+    const i = (pos % 32) - offset;
+    const ch = text[Math.floor(i / 4)];
+    const row = glyphs[ch]?.[Math.floor(pos / 32) - 1];
+    return row & (4 >> (i % 4)) ? parseInt(color.slice(1), 16) : 0;
+  });
+}
 function display(lane, event) {
   const text = event?.text || "CLOCK";
+  const color = event?.color || "#adafa0";
   const ctx = lane.canvas.getContext("2d");
   lane.canvas.setAttribute("aria-label", lane.title + ": " + text);
   ctx.fillStyle = "#10120f";
   ctx.fillRect(0, 0, 256, 64);
-  const offset = Math.floor((33 - 4 * text.length) / 2);
-  for (let y = 0; y < 8; y++)
-    for (let x = 0; x < 32; x++) {
-      const i = x - offset,
-        ch = text[Math.floor(i / 4)];
-      const on = ch && i % 4 < 3 && glyphs[ch][y - 1] & (4 >> (i % 4));
-      ctx.fillStyle = on ? event?.color || "#adafa0" : "#22251f";
-      ctx.fillRect(x * 8, y * 8, 6, 6);
-    }
+  pixels(text, color).forEach((rgb, i) => {
+    ctx.fillStyle = rgb ? color : "#22251f";
+    ctx.fillRect((i % 32) * 8, Math.floor(i / 32) * 8, 6, 6);
+  });
 }
 function position(t) {
   return (100 * t) / model.end + "%";
@@ -198,9 +203,14 @@ function rebuild(t = time) {
     events = null;
     $("notice").textContent = err.message + " Showing the last valid scene.";
   }
-  for (const id of ["share", "flow", "play", "next", "seek", "add"])
+  for (const id of ["share", "flow", "exportClock", "play", "next", "seek", "add"])
     $(id).disabled = !events;
   if (!events) return;
+  const track = model.tracks[2];
+  $("exportClock").disabled = !track.length;
+  $("schedule").textContent = track.length
+    ? track.map((s) => `${s.start}–${s.end}s ${s.text}`).join("  ·  ")
+    : "No frames to send. The clock stays free.";
   $("add").disabled = events.length >= 5;
   $("seek").max = model.end;
   lanes.forEach((lane, i) => {
@@ -348,16 +358,25 @@ $("share").onclick = async () => {
     $("notice").textContent = "Copy the link from your address bar.";
   }
 };
+function download(data, name) {
+  const a = el("a", "");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+$("exportClock").onclick = () => {
+  const frames = model.tracks[2].map(({ start, end, text, color }) => ({
+    start, end, text, rgb: pixels(text, color),
+  }));
+  download({ version: 1, frames }, "still-clock.json");
+};
 $("flow").onclick = () => {
   try {
     const data = makeFlow(events, $("prefix").value);
-    const a = el("a", "");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-    );
-    a.download = "still-node-red.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    download(data, "still-node-red.json");
     $("bridgeNote").textContent =
       "Import this flow into Node-RED and open Debug. No broker required.";
   } catch (err) {

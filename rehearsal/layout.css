@@ -460,3 +460,13 @@ footer {
     margin-left: 0;
   }
 }
+#schedule, #bench pre {
+  font: 15px/1.7 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: 14px;
+  border-radius: 10px;
+  background: #eeeee6;
+  color: #333b2b;
+}
+#bench .tools { flex-wrap: wrap; gap: 16px; }

@@ -49,6 +49,19 @@ Only use synthetic signals on a trusted machine. No authentication: other local 
 
 **Next adapter (not connected):** On the same host, map one allowlisted Home Assistant state or MQTT topic to a fixed exported design. On a fresh rising edge send that file; on reset clear it. Ignore retained, expired or out-of-order messages; never turn payloads into commands or filenames. Keep broker access outside Still.
 
+## Clock replay
+
+[Open Quiet desk](https://still.nit.ai/rehearsal/#desk) → **Play on a real clock**. Download the replay and [Python player](rehearsal/clock.py) into one folder. Use Python 3.9+; no dependencies. Inspect the actual bitmaps offline, then optionally play once:
+
+```sh
+python3 clock.py still-clock.json
+python3 clock.py still-clock.json --ip ADDRESS
+```
+
+Replace ADDRESS with the private IPv4 address of an idle 32 × 8 AWTRIX 3 v0.98 clock. Use only on a trusted, low-latency LAN: the local HTTP API is unencrypted, without authentication. Verify the ID against your intended device before typing it. Use a spare unit with no other notification writers; `stack:false` can replace another notification. An off or nonstandard app at preflight stops playback. No broker, firmware change, stored settings, sound or wake command. Ctrl-C stops future sends; the last notification times out by itself.
+
+This plays the resolved Still lane from zero, not a live event feed or the NG flow. Each visible interval becomes one timed bitmap, gaps send nothing. AWTRIX 3 uses whole seconds: network and transition latency can shift boundaries. The player compares a sample of each interval against `/api/screen` and checks for normal rotation after the final timeout. A mismatch stops future sends. It checks the framebuffer, not the physical LEDs or continuous timing. The replay contains labels, times and pixels, never a device address.
+
 ## Regression test
 
 `uv run --with playwright python -m unittest test_rehearsal` runs the comparison and exports a short test scene. Set `STILL_TEST_LIVE=1` to run against the public site. To exercise the exported Inject and Function nodes with a test sink instead of Debug, run from the repository root (Node 22):

@@ -9,9 +9,9 @@
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
     />
     <title>Still · Rehearsal</title>
-    <link rel="stylesheet" href="layout.css?v=2" />
+    <link rel="stylesheet" href="layout.css?v=3" />
     <script defer src="engine.js?v=2"></script>
-    <script defer src="view.js?v=2"></script>
+    <script defer src="view.js?v=3"></script>
   </head>
   <body>
     <main>
@@ -90,6 +90,22 @@
         <button id="add">＋ Add signal</button
         ><button id="reset">Reset example</button>
       </div>
+      <details id="bench">
+        <summary>Play on a real clock <span>AWTRIX 3 · 32 × 8</span></summary>
+        <p>Only the Still lane travels. Each message gets its own pixels and
+          timeout. In the gaps, your clock runs its usual apps.</p>
+        <p id="schedule"></p>
+        <div class="tools">
+          <button id="exportClock">Download clock replay</button>
+          <a href="clock.py" download>Get the Python player ↓</a>
+        </div>
+        <p>Save both files together. Preview offline first:</p>
+        <pre>python3 clock.py still-clock.json</pre>
+        <p>For a spare clock running AWTRIX 3 v0.98, add <code>--ip ADDRESS</code>
+          to check it. Confirm its ID in the terminal to play. Use a trusted LAN
+          and an idle clock: another notification can interfere. No flash, broker or
+          credentials needed. <a href="https://github.com/selfish/still#clock-replay">Instructions ↗</a></p>
+      </details>
       <details id="bridge">
         <summary>
           Use these rules with AWTRIX NG <span>Node-RED ↗</span>
