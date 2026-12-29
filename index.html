@@ -6,7 +6,7 @@
   /><meta name="color-scheme" content="light" /><meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
-  /><title>Still — Ambient playground</title>
+  /><title>Still — Signal Studio</title>
   <style>
     * {
       box-sizing: border-box;
@@ -433,11 +433,56 @@
         font-size: 19px;
       }
     }
+    [hidden] { display:none !important }
+    #studio, #send { background:#30352c; color:#fff9ec }
+    #studio:before { content:'✦'; color:#ffa572; font-size:18px }
+    #editor { border-top:1px solid #cbc9be; padding:18px 0 }
+    .fields { display:grid; grid-template-columns:1fr 1fr; gap:16px 26px; margin:18px 0 }
+    .fields > * { min-width:0 }
+    .fields label, .fields legend { font: bold 12px monospace; color:#535446 }
+    .fields input, select { display:block; margin-top:6px; background:#fffdf6; color:#24251f; border:1px solid #bbb9ac; border-radius:9px; width:100%; height:44px; padding:0 12px; font:16px Georgia,serif }
+    .fields input { cursor:text; text-transform:uppercase; letter-spacing:2px; font:bold 17px monospace }
+    fieldset { border:none; padding:0; margin:0 }
+    .choices, .actions { display:flex; gap:6px; flex-wrap:wrap }
+    .choices { margin-top:6px }
+    .choices button { width:46px; padding:7px; background:#fffdf6 }
+    .choices canvas { image-rendering:pixelated }
+    .choices button:before { display:none }
+    .choices [aria-pressed=true] { box-shadow:inset 0 0 0 2px #393b32; border-color:#393b32 }
+    #colors button { background:#252622; border:3px solid #f5f3eb; outline-offset:2px }
+    #colors span { width:22px; height:22px; border-radius:50% }
+    #colors [aria-pressed=true] { box-shadow:0 0 0 2px #393b32 }
+    #pixels { display:grid; width:min(100%,322px); grid-template-columns:repeat(7,1fr); gap:2px; padding:5px; border-radius:10px; background:#131513; margin:10px 0 }
+    #pixels button { background:#30312d; border:none; padding:0; border-radius:4px; min-height:0; aspect-ratio:1 }
+    #pixels button:before { display:none }
+    #pixels [aria-pressed=true] { background:var(--ink) }
+    #pixels button:focus-visible { outline-offset:-3px }
+    #feedback { margin:12px 0; min-height:22px; color:#515544 }
+    #feedback.error { color:#9a320c }
+    #transfer { margin-top:16px }
+    #transfer input { height:auto; margin:10px 0 16px; font-size:16px }
+    #custom { color:#fff; background:#31342e; box-shadow:0 4px #171913 }
+    #custom.lit { box-shadow:0 4px #c34b1f }
+    .devices { align-items:flex-end }
+    main:has(#editor:not([hidden])) .devices { padding:28px 0 22px }
+    #editor summary { border-radius:6px; -webkit-tap-highlight-color:transparent }
+    #send { flex:1; max-width:180px }
+    .keys:has(#custom) { grid-template-columns:repeat(6,1fr) }
+    @media(max-width:700px) {
+      .keys:has(#custom) button { grid-column:span 2; flex-direction:column }
+      .fields { gap:12px }
+      fieldset { grid-column:1/-1 }
+      .choices { justify-content:space-between }
+      .choices button { width:44px }
+      .fields input, select { padding:0 6px }
+      #editor { padding-top:10px }
+      #studio { font-size:12px }
+    }
   </style>
   <main>
     <header>
       <h1><i></i>Still</h1>
-      <small>Ambient playground</small>
+      <button id="studio" aria-expanded="false" aria-controls="editor">Signal Studio</button>
     </header>
     <section class="devices" aria-label="Simulated displays">
       <figure>
@@ -454,6 +499,27 @@
         <figcaption class="mono">Tile / 32²</figcaption>
       </figure>
     </section>
+    <section id="editor" hidden aria-label="Signal Studio">
+      <div class="row"><h2>Design a signal</h2><small>Live preview</small></div>
+      <div class="fields">
+        <label>Bar · 7 max<input id="long" maxlength="7" value="TEA UP" autocomplete="off" spellcheck="false"></label>
+        <label>Tile · 4 max<input id="short" maxlength="4" value="TEA" autocomplete="off" spellcheck="false"></label>
+        <fieldset><legend id="stampLabel">Pixel stamp</legend><div class="choices" id="stamps"></div></fieldset>
+        <fieldset><legend>Light</legend><div class="choices" id="colors"></div></fieldset>
+        <label>Priority<select id="rank"><option value="1">1 · Low</option><option value="2">2 · Gentle</option><option value="3" selected>3 · Normal</option><option value="4">4 · High</option><option value="5">5 · Urgent</option></select></label>
+        <label>Lifetime<select id="life"></select></label>
+      </div>
+      <details id="sketch"><summary>Draw your own · 7 × 7</summary>
+        <p>Tap a pixel to switch it on or off.</p><div id="pixels"></div><button id="blank">Erase stamp</button>
+      </details>
+      <p role="status" id="feedback"></p>
+      <div class="actions"><button id="send">Send now</button><button id="save">Save locally</button><button id="back">Back</button></div>
+      <details id="transfer"><summary>Import or export · JSON</summary>
+        <button id="export">Export design</button>
+        <label>Import a Still v1 design into preview (2 KB max)<input type="file" accept=".json,application/json" id="import"></label>
+      </details>
+    </section>
+    <div id="playground">
     <div class="row">
       <h2>Send a signal</h2>
       <div class="toggles">
@@ -480,23 +546,26 @@
         <button id="dismiss" hidden>Dismiss</button>
       </div>
       <p id="why"></p>
+      <button id="clear" hidden>Clear Studio signal</button>
     </section>
     <details>
       <summary>Under the glass · policy &amp; event data</summary>
       <p>
         Both displays read the same signals. Highest priority wins; the newest
         breaks ties. A repeat refreshes that source. Lower priorities can return
-        until their lifetime ends. Quiet admits only the timer. Offline drops
+        until their lifetime ends. Quiet admits only priority 5. Offline drops
         incoming remote signals and hides cached ones, but time keeps passing.
-        The timer runs locally. Dismiss clears only the alert you saw. Scrub back to undo.
+        The timer and Studio run locally. Dismiss clears only the alert you saw.
+        Clear Studio withdraws the Studio signal even while it waits. Scrub back to undo.
       </p>
       <p>
         Scrub to pause. Editing the past replaces the future. At two minutes the
         simulation stops; the clock keeps local time while playing. Reset starts
-        fresh. All signals are fictional and stay in this tab.
+        fresh. Only a design you explicitly save persists in this browser.
       </p>
       <pre id="data"></pre>
     </details>
+    </div>
   </main>
   <script>
     "use strict";
@@ -557,24 +626,25 @@
     function decide(stream, t) {
       const cache = new Map(),
         dropped = new Map(),
-        dismissed = new Map();
+        dismissed = new Map(), cleared = new Map();
       let quiet = false,
         offline = false;
       for (const e of stream) {
         if (e.at > t) break;
         if (e.kind === "quiet") quiet = e.on;
         else if (e.kind === "offline") offline = e.on;
-        else if (e.kind === "dismiss") {
+        else if (e.kind === "dismiss" || e.kind === "clear") {
           const shown = cache.get(e.target);
           if (shown && shown.seq === e.targetSeq && e.at < shown.at + shown.ttl) {
             cache.delete(e.target);
-            dismissed.set(e.target, shown);
+            (e.kind === 'clear' ? cleared : dismissed).set(e.target, shown);
           }
         } else if (offline && !e.local) dropped.set(e.kind, e);
         else {
           cache.set(e.kind, e);
           dropped.delete(e.kind);
           dismissed.delete(e.kind);
+          cleared.delete(e.kind);
         }
       }
       const live = [...cache.values()]
@@ -583,7 +653,7 @@
       const winner = live.find(
         (e) => (!offline || e.local) && (!quiet || e.priority >= 5),
       );
-      return { winner, offline, quiet, live, cache, dropped, dismissed };
+      return { winner, offline, quiet, live, cache, dropped, dismissed, cleared };
     }
     let stream = [],
       t = 0,
@@ -604,17 +674,19 @@
       if (t >= 120) return;
       // Ignore stale taps before forking the replay or clearing a newer signal.
       if (kind === "dismiss" && (!seen || decide(stream, t).winner !== seen)) return render();
+      if (kind === 'clear' && (!seen || seen.kind !== 'custom' || !decide(stream,t).live.includes(seen))) return render();
       stream = stream.filter((e) => e.at <= t);
       const state = decide(stream, t),
-        s = sources[kind];
+        s = kind === 'custom' ? face(current) : sources[kind];
       const e = { kind, at: Math.floor(t), seq: stream.length };
-      if (kind === "dismiss") {
+      if (kind === 'custom') e.design = current;
+      if (kind === "dismiss" || kind === 'clear') {
         Object.assign(e, { target: seen.kind, targetSeq: seen.seq });
       } else if (s)
         Object.assign(e, {
           priority: s[4],
           ttl: s[5],
-          local: kind === "timer",
+          local: kind === "timer" || kind === 'custom',
         });
       else e.on = !state[kind];
       stream.push(e);
@@ -712,6 +784,158 @@
       b.onclick = () => add(id);
       $("keys").append(b);
     }
+    // Studio v1 is a flat, bounded record. Never load HTML, styles or URLs.
+    const colors = {Apricot:'#ffab66', Mint:'#88e3a5', Sky:'#68d8fa', Lilac:'#caa3ff', Rose:'#ff8693'};
+    const stamps = {
+      Cup:'0101000/0010100/0000000/1111110/1000101/1000110/0111000',
+      Leaf:'0000111/0011001/0100101/1001001/1010010/1101100/1010000',
+      Heart:'0110110/1111111/1111111/1111111/0111110/0011100/0001000',
+      Moon:'0011100/0110000/1100000/1100000/1110001/0111110/0011100',
+      Spark:'0001000/0001000/0011100/1111111/0011100/0001000/0001000'
+    };
+    const slot = 'still.design.v1';
+    let ink = 'Mint', bits = stamps.Cup.replaceAll('/',''), current, resume, storageNotice;
+    function validate(d) {
+      if (!d || d.version !== 1) throw Error('Expected a Still version 1 design.');
+      if (Object.keys(d).sort().join() !== 'bar,color,icon,priority,tile,ttl,version')
+        throw Error('Missing or extra design fields.');
+      for (const [key,max] of [['bar',7],['tile',4]]) {
+        const v = d[key];
+        if (typeof v !== 'string' || !v || v.length > max || v.trim() !== v || /[^A-Z0-9 :]/.test(v))
+          throw Error(`Use 1–${max} characters for ${key}: A–Z, 0–9, spaces or colon.`);
+      }
+      if (typeof d.icon !== 'string' || !/^[01]{49}$/.test(d.icon) || !d.icon.includes('1'))
+        throw Error('Use a 7 × 7 stamp with at least one lit pixel.');
+      if (typeof d.color !== 'string' || !Object.hasOwn(colors,d.color)) throw Error('Choose a Studio color.');
+      for (const [key,max] of [['priority',5],['ttl',120]])
+        if (!Number.isInteger(d[key]) || d[key]<1 || d[key]>max) throw Error(`${key} must be a whole number from 1 to ${max}.`);
+      return Object.freeze(d);
+    }
+    function decode(raw) {
+      if (new TextEncoder().encode(raw).length > 2048) throw Error('Design exceeds 2 KB.');
+      let d;
+      try { d = JSON.parse(raw); } catch { throw Error('Invalid JSON. Choose a Still export.'); }
+      validate(d);
+      // Once values are validated as flat scalars, count key tokens before accepting last-key-wins JSON.
+      if (raw.match(/"(?:[^"\\]|\\.)*"\s*:/g)?.length !== 7) throw Error('Duplicate field.');
+      return d;
+    }
+    function face(d) {
+      const rows = d.icon.replaceAll('1','2').match(/.{7}/g).map(r=>'00'+r+'00');
+      return [d.bar,d.bar,d.bar,d.tile,d.priority,d.ttl,colors[d.color],['0','0',...rows].join('/')];
+    }
+    const source = e => e.design ? face(e.design) : sources[e.kind];
+    function mount(d) {
+      current = d;
+      const b = $('custom') || document.createElement('button'), c = document.createElement('canvas');
+      b.id = 'custom';
+      const stamp = face(d);
+      stamp[7] = stamp[7].replaceAll('2','3');
+      matrix(c,11,11,true).icon(stamp,0,0);
+      c.setAttribute('aria-hidden','true');
+      b.replaceChildren(c,d.bar);
+      b.onclick = () => add('custom');
+      b.disabled = t >= 120;
+      $('keys').append(b);
+    }
+    function draft() {
+      return validate({version:1,bar:$('long').value.trim().toUpperCase(),tile:$('short').value.trim().toUpperCase(),
+        priority:+$('rank').value,ttl:+$('life').value,color:ink,icon:bits});
+    }
+    function load(d) {
+      $('long').value=d.bar; $('short').value=d.tile;
+      $('rank').value=d.priority; $('life').value=d.ttl;
+      ink=d.color; bits=d.icon;
+    }
+    function feedback(msg,error=false) {
+      $('feedback').textContent=msg;
+      $('feedback').classList.toggle('error',error);
+    }
+    function preview() {
+      $('pixels').style.setProperty('--ink', colors[ink]);
+      for (const b of $('pixels').children) b.setAttribute('aria-pressed',bits[b.value]==='1');
+      for (const b of $('colors').children) b.setAttribute('aria-pressed',ink===b.value);
+      for (const b of $('stamps').children) b.setAttribute('aria-pressed',bits===b.value);
+      $('stampLabel').textContent = 'Pixel stamp · ' + ($('stamps').querySelector('[aria-pressed=true]')?.title || 'Custom');
+      let winner;
+      try {
+        const design=draft();
+        winner={design,at:t,ttl:design.ttl};
+        const state=decide(stream,t), w=state.winner;
+        if (state.quiet && design.priority<5) feedback('Quiet is on. The signal will wait while its lifetime counts down.');
+        else if (w && w.kind!=='custom' && w.priority>design.priority) feedback(`Waits behind ${source(w)[0]} (priority ${w.priority}).`);
+        else feedback(design.priority===5 ? 'Urgent signals play even in Quiet.' : 'Higher priorities can interrupt. Quiet mode mutes this signal.');
+      } catch (e) { feedback(e.message,true); }
+      for (const id of ['bar','tile']) draw(id,{winner},new Date(base+t*1000));
+      $('save').disabled=$('export').disabled=!winner;
+      $('send').disabled=!winner || t>=120;
+      if (winner && t>=120) feedback('Rewind or reset the playground before sending.');
+    }
+    function choice(group,label,value,action) {
+      const b=document.createElement('button');
+      b.value=value; b.title=label; b.setAttribute('aria-label',label);
+      b.onclick=()=>{ action(); preview(); };
+      $(group).append(b);
+      return b;
+    }
+    for (let i=1;i<=120;i++) $('life').add(new Option(`${i} s`,i,false,i===30));
+    for (const [name,hex] of Object.entries(colors)) {
+      const swatch=document.createElement('span');
+      swatch.style.background=hex;
+      choice('colors',name,name,()=>ink=name).append(swatch);
+    }
+    for (const [name,rows] of Object.entries(stamps)) {
+      const value=rows.replaceAll('/',''), c=document.createElement('canvas');
+      matrix(c,9,9,true).icon(face({icon:value}),-1,-1);
+      choice('stamps',name,value,()=>bits=value).append(c);
+    }
+    for (let i=0;i<49;i++) choice('pixels',`Row ${1+Math.floor(i/7)}, column ${1+i%7}`,i,()=>{
+      bits=bits.slice(0,i)+(bits[i]==='1'?'0':'1')+bits.slice(i+1);
+    });
+    $('blank').onclick=()=>{ bits='0'.repeat(49); preview(); };
+    for (const id of ['long','short','rank','life']) $(id).oninput=preview;
+    function edit(open) {
+      $('editor').hidden=!open;
+      $('playground').hidden=open;
+      $('studio').setAttribute('aria-expanded',open);
+      $('studio').textContent=open?'Playground':'Signal Studio';
+      if (open) {
+        advance(); resume=running; running=false;
+        preview();
+        if (storageNotice) { feedback(storageNotice,true); storageNotice=''; }
+      } else {
+        running=resume; mark=performance.now(); last=''; render(); $('studio').focus();
+      }
+    }
+    $('studio').onclick=()=>edit($('editor').hidden);
+    $('back').onclick=()=>edit(false);
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('editor').hidden) edit(false); });
+    $('send').onclick=()=>{ mount(draft()); edit(false); add('custom'); $('custom').focus(); };
+    $('save').onclick=()=>{
+      const d=draft();
+      try { localStorage.setItem(slot,JSON.stringify(d)); }
+      catch { return feedback('Storage unavailable. Export a JSON copy instead.',true); }
+      mount(d); feedback('Saved to this browser. Your signal is on the playground.');
+    };
+    $('export').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(draft(),null,2)],{type:'application/json'}));
+      a.download='still.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    };
+    $('import').onchange=async function() {
+      const file=this.files[0]; this.value='';
+      if (!file) return;
+      try {
+        if (file.size>2048) throw Error('Design exceeds 2 KB.');
+        const d=decode(await file.text());
+        if ($('editor').hidden) return;
+        load(d); preview(); feedback('Imported into preview. Save locally to keep it.');
+      } catch(e) { feedback(e.message,true); }
+    };
+    try {
+      const raw=localStorage.getItem(slot);
+      if (raw!==null) { const d=decode(raw); load(d); mount(d); }
+    } catch { storageNotice='Could not restore a design. Try importing a JSON copy.'; }
     function draw(id, state, date) {
       const wide = id === "bar",
         w = wide ? 80 : 32,
@@ -727,12 +951,13 @@
           dot(2 + i * (wide ? 11 : 4) + j, 0, i === day ? amber : "#574e40");
       c.setAttribute(
         "aria-label",
-        `${id}: ${e ? sources[e.kind][1] : date.toDateString() + " " + clock}`,
+        `${id}: ${e ? source(e)[1] + ' · ' + source(e)[wide?2:3] : date.toDateString() + " " + clock}`,
       );
       if (e) {
-        const s = sources[e.kind];
+        const s = source(e);
         icon(s, wide ? 5 : 10, wide ? 7 : 4);
-        text(wide ? s[2] : s[3], wide ? 21 : 3, wide ? 7 : 18, s[6], 2, wide ? 2 : 1);
+        const msg = wide ? s[2] : s[3];
+        text(msg, wide ? 21 : Math.round((33-7*msg.length)/2), wide ? 7 : 18, s[6], 2, wide ? 2 : 1);
         for (let i = 0; i < Math.ceil((1 - (t - e.at) / e.ttl) * (w - 4)); i++)
           dot(i + 2, h - 2, s[6]);
         return;
@@ -764,6 +989,7 @@
     }
     let last = "";
     function render() {
+      if (!$('editor').hidden) return;
       const sec = Math.floor(t),
         key = [
           sec,
@@ -792,7 +1018,8 @@
       for (const id of ["offline", "quiet"])
         $(id).setAttribute("aria-pressed", state[id]);
       for (const id in sources) $(id).classList.toggle("lit", id === w?.kind);
-      const name = (e) => sources[e.kind][0],
+      $('custom')?.classList.toggle('lit', w?.design === current && !!current);
+      const name = (e) => source(e)[0],
         lines = [];
       if (w)
         lines.push(
@@ -801,10 +1028,11 @@
       for (const e of live)
         if (e !== w)
           lines.push(
-            `${name(e)} ${offline && !e.local ? "hidden while offline" : quiet ? "muted by quiet mode" : `waits behind ${name(w)} (${e.priority} < ${w.priority})`}.`,
+            `${name(e)} ${offline && !e.local ? "hidden while offline" : quiet && e.priority<5 ? "muted by quiet mode" : `waits behind ${name(w)} (${e.priority===w.priority?'newer wins':`${e.priority} < ${w.priority}`})`}.`,
           );
       for (const e of state.dismissed.values())
         lines.push(`${name(e)} dismissed.`);
+      for (const e of state.cleared.values()) lines.push(`${name(e)} cleared by Studio.`);
       for (const e of dropped.values())
         lines.push(`${name(e)} dropped offline.`);
       const expired = [...cache.values()]
@@ -814,9 +1042,9 @@
       if (!w && !lines.length)
         lines.push(
           offline
-            ? "Remote signals are disconnected. The kitchen timer still works."
+            ? "Remote signals are disconnected. Studio and the timer still work."
             : quiet
-              ? "Only the kitchen timer can interrupt quiet mode."
+              ? "Only priority 5 can interrupt quiet mode."
               : "Tap Laundry, then Courier. Watch what happens when they both need your attention.",
         );
       if (!running && t >= 120)
@@ -829,7 +1057,10 @@
       dismiss.hidden = !w || t >= 120;
       dismiss.setAttribute("aria-label", w ? `Dismiss ${name(w)}` : "Dismiss");
       dismiss.onclick = () => add("dismiss", w);
-      set("now", w ? sources[w.kind][1] : "Local clock");
+      const waiting = live.find(e=>e.kind==='custom' && e!==w);
+      $('clear').hidden = !waiting || t>=120;
+      $('clear').onclick = () => add('clear',waiting);
+      set("now", w ? source(w)[1] : "Local clock");
       set("why", lines.join("\n"));
       set(
         "data",
