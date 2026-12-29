@@ -1,0 +1,36 @@
+name: A real notification collision
+description: Show where Still helps, misses something or adds unnecessary work.
+title: "Two alerts: "
+body:
+  - type: markdown
+    attributes:
+      value: Public report. Use made-up labels. Leave out names, addresses, credentials, device IDs and private logs.
+  - type: textarea
+    id: collision
+    attributes:
+      label: What competed for your screen?
+      description: Include rough order, frequency and what you wanted to see.
+      placeholder: A timer finished during a call. The call ended and the timer never came back.
+    validations:
+      required: true
+  - type: textarea
+    id: alternative
+    attributes:
+      label: How do you handle it today?
+      description: What device or automation do you use? A simpler solution is especially useful.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: After trying Still, what would you actually use?
+      options:
+        - My current setup
+        - Still for testing only
+        - Still to run these rules, if available
+        - None of these
+        - I could not test my situation
+  - type: textarea
+    id: why
+    attributes:
+      label: What changed your mind, or got in your way?

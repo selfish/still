@@ -1,8 +1,20 @@
-# Still · ambient playground
+# Still · Rehearse your notifications
 
-[Rehearse competing alerts](https://still.nit.ai/rehearsal/) · [Open Signal Studio](https://still.nit.ai/?studio) · [Try the playground](https://still.nit.ai/)
+[![Still — The laundry can wait.](story/share.png)](https://still.nit.ai/)
 
-Design a signal and send it to both displays in your browser. No install, account or device required. The hosted playground never connects to the optional companion. For offline use, open `index.html` directly.
+A doorbell should interrupt the laundry. A weather update shouldn’t interrupt the doorbell. And when the door is answered, is the laundry reminder still useful?
+
+**[Try the 3-alert experiment](https://still.nit.ai/)** with no sign-up or hardware. Switch the rule, acknowledge the doorbell or change the timing. Still uses the same inputs for every rule. It’s a prototype for people who already use a small display and are tired of debugging automations one notification at a time.
+
+- **Use your existing tools** for one alert, a simple queue or a fixed ordering. A script can implement the same decisions. The case for Still is being able to inspect and change them before they reach a real screen.
+- **Try it on hardware:** [five real framebuffer samples](story/desk.json) from one AWTRIX 3 v0.98 replay. The test checks the samples against the exported pixels, not optics, continuous timing, user adoption or NG compatibility.
+- **Help decide whether to build this:** [share a collision or a simpler solution](https://github.com/selfish/still/issues/new?template=collision.yml). Please keep examples anonymous. No trackers, sign-up list, or unpublished cloud service.
+
+## Tools
+
+[Rehearse competing alerts](https://still.nit.ai/rehearsal/) · [Open Signal Studio](https://still.nit.ai/?studio) · [Try the playground](https://still.nit.ai/playground.html)
+
+Design a signal and send it to both displays in your browser. No install, account or device required. The hosted playground never connects to the optional companion. For offline use, open `playground.html` directly.
 
 Pause, tap Laundry and Courier, then scrub to 20 seconds: the courier expires and laundry returns. Toggle Offline and advance to 55 seconds. Reconnecting won't resurrect stale laundry. Try Quiet with a meeting and a kitchen timer. Reset clears the replay, not your design.
 
@@ -34,7 +46,7 @@ Bar (1–7) and Tile (1–4) use uppercase A–Z, digits, colon and internal spa
 
 ## Optional local input · Python 3.9+, no dependencies
 
-Keep `companion.py` beside `index.html`. In that folder run `python3 companion.py serve` and open **http://127.0.0.1:8787/** on the same machine. Use **Open playground → Signal Studio → Import or export → Export design**. Put the downloaded `still.json` beside the script, or substitute its path below. The example JSON above also works. In a second terminal:
+Keep `companion.py` beside `playground.html`. In that folder run `python3 companion.py serve` and open **http://127.0.0.1:8787/** on the same machine. Use **Open playground → Signal Studio → Import or export → Export design**. Put the downloaded `still.json` beside the script, or substitute its path below. The example JSON above also works. In a second terminal:
 
 ```sh
 python3 companion.py send still.json
@@ -79,3 +91,4 @@ The temporary npm directory is disposable. No Node dependency is needed to serve
 Run `uv run --offline --with playwright python test_attention.py` and `uv run --offline --with playwright python test_studio.py` alongside the playground checks with dependencies cached.
 
 With uv installed, run `uv run --with playwright playwright install chromium` once if needed, then `uv run --with playwright python check.py`. The suite runs offline in Chromium at desktop and two touch viewport sizes. Screenshots go to `.evidence/` (ignored).
+The landing page uses a self-hosted Latin subset of Bricolage Grotesque from Fontsource under the [SIL Open Font License](story/OFL.txt).

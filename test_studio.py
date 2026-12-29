@@ -21,12 +21,12 @@ class Studio(unittest.TestCase):
                                   has_touch=width < 600, is_mobile=width < 600)
         p.set_default_timeout(3000)
         p.on('pageerror', lambda e: self.errors.append(str(e)))
-        p.goto((ROOT/'index.html').as_uri())
+        p.goto((ROOT/'playground.html').as_uri())
         return p
 
     def test_studio_link(self):
         p = self.page(390)
-        p.goto((ROOT/'index.html').as_uri() + '?studio')
+        p.goto((ROOT/'playground.html').as_uri() + '?studio')
         expect(p.locator('#editor')).to_be_visible()
         p.fill('#long', 'HELLO')
         p.tap('#send')

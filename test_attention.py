@@ -11,7 +11,7 @@ class Attention(unittest.TestCase):
                 with self.subTest(width=width):
                     p = browser.new_page(viewport={"width": width, "height": 844},
                                          offline=True, has_touch=width < 600)
-                    p.goto(Path(__file__).with_name("index.html").as_uri())
+                    p.goto(Path(__file__).with_name("playground.html").as_uri())
                     click = p.tap if width < 600 else p.click
                     def seek(n):
                         p.locator("#seek").fill(str(n))

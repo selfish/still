@@ -44,7 +44,7 @@ def design(raw):
 
 class Companion(ThreadingHTTPServer):
     def __init__(self, port):
-        self.page = Path(__file__).with_name('index.html').read_bytes()
+        self.page = Path(__file__).with_name('playground.html').read_bytes()
         self.live = self.page.replace(b'<html lang="en">', b'<html lang="en" data-live>').replace(
             b"default-src 'none';", b"default-src 'none'; connect-src 'self';")
         self.lock = Lock()

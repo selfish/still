@@ -1,1157 +1,183 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><meta name="color-scheme" content="light" /><meta
-    http-equiv="Content-Security-Policy"
-    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
-  /><title>Still — Signal Studio</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #f5f3eb;
-      color: #24251f;
-      font:
-        16px Georgia,
-        serif;
-    }
-    main {
-      width: min(960px, 92%);
-      margin: auto;
-      padding: 28px 0;
-    }
-    header,
-    .row,
-    .controls,
-    .toggles,
-    .devices,
-    button,
-    .transport {
-      display: flex;
-      align-items: center;
-    }
-    header,
-    .row {
-      justify-content: space-between;
-    }
-    header {
-      border-bottom: 1px solid #cbc9be;
-      padding-bottom: 17px;
-    }
-    h1,
-    h2,
-    p {
-      margin: 0;
-      font-weight: 400;
-    }
-    h1 {
-      font-size: 46px;
-      letter-spacing: -3px;
-      line-height: 1;
-    }
-    h1 i {
-      display: inline-block;
-      width: 24px;
-      height: 8px;
-      background: #ed5724;
-      box-shadow:
-        8px -8px #ed5724,
-        0 -16px #ed5724;
-      margin-right: 17px;
-    }
-    small,
-    .mono,
-    button,
-    output,
-    summary {
-      font:
-        bold 12px "SFMono-Regular",
-        Consolas,
-        "Liberation Mono",
-        monospace;
-    }
-    small,
-    .mono {
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #59584f;
-    }
-    .devices {
-      justify-content: center;
-      gap: 6%;
-      padding: 54px 0 50px;
-      background: radial-gradient(
-        ellipse at center,
-        #e5e1d666,
-        transparent 70%
-      );
-    }
-    figure {
-      margin: 0;
-      width: 61%;
-      text-align: center;
-    }
-    figure + figure {
-      width: 23%;
-    }
-    figcaption {
-      margin-top: 30px;
-    }
-    .case {
-      position: relative;
-      border-radius: 5% / 16%;
-      background: linear-gradient(159deg, #4b4c48, #252624 80%);
-      box-shadow:
-        inset 0 2px 2px #ffffff66,
-        inset 0 -3px 4px #1118,
-        0 6px #1c1d19,
-        0 9px 5px #251d1355,
-        0 17px 22px -6px #38261266;
-      display: flex;
-      align-items: center;
-      padding: 4%;
-      gap: 4%;
-    }
-    .case:before {
-      position: absolute;
-      content: "";
-      width: 11%;
-      height: 4%;
-      background: linear-gradient(#ff975c, #d44a10);
-      bottom: 100%;
-      right: 12%;
-      border-radius: 3px 3px 0 0;
-    }
-    .glass {
-      width: 86%;
-      padding: 2%;
-      background: linear-gradient(160deg, #1d1e1c, #080907);
-      border-radius: 4% / 12%;
-      box-shadow:
-        0 1px 1px #fff5,
-        inset 0 3px 5px #000;
-    }
-    .grille {
-      align-self: stretch;
-      width: 10%;
-      background: radial-gradient(
-          circle,
-          #171815 28%,
-          #6666 35%,
-          transparent 47%
-        )
-        center/20% 6.25%;
-    }
-    figure + figure .case {
-      padding: 8%;
-      border-radius: 17%;
-      background: linear-gradient(145deg, #fffef7, #d7d2c2);
-      box-shadow:
-        inset 0 3px 3px white,
-        inset 0 -3px 5px #91897766,
-        0 6px #ada795,
-        0 9px 5px #251d1344,
-        0 17px 22px -6px #38261266;
-    }
-    figure + figure .glass {
-      width: 100%;
-      padding: 6%;
-      border-radius: 14%;
-    }
-    figure + figure .case:before {
-      width: 21%;
-      height: 3%;
-      right: 22%;
-    }
-    canvas {
-      width: 100%;
-      display: block;
-    }
-    h2 {
-      font-size: 30px;
-      letter-spacing: -1px;
-    }
-    .toggles,
-    .controls,
-    .transport {
-      gap: 8px;
-    }
-    button {
-      background: transparent;
-      border: 1px solid #c5c3b8;
-      border-radius: 10px;
-      color: inherit;
-      min-height: 44px;
-      justify-content: center;
-      padding: 0 14px;
-      cursor: pointer;
-      gap: 8px;
-      touch-action: manipulation;
-    }
-    button:hover {
-      border-color: #68675c;
-    }
-    button:active {
-      transform: translateY(2px);
-    }
-    :focus-visible {
-      outline: 3px solid #2663b9;
-      outline-offset: 3px;
-    }
-    [aria-pressed]:before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      background: #bbb9ae;
-      border-radius: 50%;
-    }
-    [aria-pressed="true"],
-    #play {
-      background: #292a24;
-      color: white;
-    }
-    [aria-pressed="true"]:before {
-      background: #ff8454;
-    }
-    .keys {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-      margin: 17px 0 28px;
-    }
-    .keys button {
-      background: linear-gradient(#fffef9, #eae7dd);
-      box-shadow:
-        0 4px #c3bfb1,
-        0 6px 5px #44372224,
-        inset 0 0 0 3px #fff6;
-      flex-direction: column;
-      padding: 13px 2px 12px;
-      font-size: 14px;
-    }
-    .keys canvas {
-      width: 38px;
-      image-rendering: pixelated;
-    }
-    .keys button:active {
-      box-shadow: 0 1px #aaa699;
-    }
-    .keys .lit {
-      border-color: #ba4319;
-      box-shadow: 0 4px #c34b1f;
-    }
-    .transport {
-      gap: 16px;
-    }
-    input {
-      flex: 1;
-      min-width: 0;
-      width: 100%;
-      accent-color: #ce471c;
-      height: 44px;
-      margin: 0;
-      cursor: pointer;
-    }
-    #play {
-      min-width: 94px;
-    }
-    .note {
-      margin-top: 19px;
-      border-top: 1px solid #cbc9be;
-      padding: 20px 0;
-      display: grid;
-      grid-template-columns: 1fr 1.55fr;
-      gap: 20px;
-    }
-    #dismiss { margin-top: 10px; min-height: 44px; }
-    #dismiss[hidden] { display: none; }
-    .note p {
-      font-size: 18px;
-      line-height: 1.45;
-    }
-    #now {
-      font-size: 26px;
-      letter-spacing: -0.6px;
-    }
-    summary {
-      cursor: pointer;
-      padding: 14px 0;
-    }
-    details {
-      border-top: 1px solid #cbc9be;
-      line-height: 1.55;
-    }
-    details p {
-      max-width: 68ch;
-    }
-    pre {
-      overflow: auto;
-      font-size: 13px;
-    }
-    @media (max-width: 700px) {
-      main {
-        padding: 16px 0;
-      }
-      h1 {
-        font-size: 35px;
-      }
-      small,
-      .mono {
-        font-size: 10px;
-        letter-spacing: 1px;
-      }
-      .devices {
-        padding: 38px 0 32px;
-        gap: 4%;
-      }
-      figure {
-        width: 70%;
-      }
-      figure + figure {
-        width: 26%;
-      }
-      figcaption {
-        margin-top: 21px;
-      }
-      .row {
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-      h2 {
-        font-size: 23px;
-      }
-      button {
-        padding: 0 9px;
-      }
-      .keys {
-        grid-template-columns: repeat(6, 1fr);
-        gap: 11px 8px;
-        margin: 12px 0 21px;
-      }
-      .keys button {
-        grid-column: span 2;
-        font-size: 12px;
-        padding: 9px 0;
-      }
-      .keys button:nth-child(n + 4) {
-        grid-column: span 3;
-        flex-direction: row;
-      }
-      .keys canvas {
-        width: 30px;
-      }
-      .transport {
-        gap: 8px;
-      }
-      #play {
-        min-width: 74px;
-      }
-      .note {
-        grid-template-columns: 1fr;
-        gap: 6px;
-        margin-top: 12px;
-        padding: 14px 0;
-      }
-      .note p {
-        font-size: 17px;
-      }
-      #now {
-        font-size: 23px;
-      }
-    }
-    @media (max-width: 390px) {
-      .toggles {
-        gap: 4px;
-      }
-      h2 {
-        font-size: 21px;
-      }
-      .toggles button {
-        padding: 0 6px;
-        font-size: 11px;
-      }
-      .keys button {
-        font-size: 11px;
-      }
-    }
-    button {
-      -webkit-tap-highlight-color: transparent;
-    }
-    #why {
-      white-space: pre-line;
-      text-wrap: pretty;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    [aria-pressed="true"]:before {
-      border-radius: 1px;
-      transform: rotate(45deg);
-    }
-    [aria-pressed="false"]:before {
-      background: #858478;
-    }
-    input::-webkit-slider-thumb {
-      transform: scale(1.24);
-    }
-    @media (max-width: 700px) {
-      small,
-      .mono {
-        font-size: 11px;
-      }
-      .keys button,
-      button,
-      summary {
-        font-size: 13px;
-      }
-      figure {
-        width: 66%;
-      }
-      figure + figure {
-        width: 30%;
-      }
-      .devices {
-        padding: 32px 0 27px;
-      }
-      .toggles button {
-        font-size: 12px;
-      }
-    }
-    @media (max-width: 360px) {
-      .keys button {
-        font-size: 12px;
-      }
-      .toggles button {
-        gap: 4px;
-      }
-      h2 {
-        font-size: 19px;
-      }
-    }
-    [hidden] { display:none !important }
-    #studio, #send { background:#30352c; color:#fff9ec }
-    #studio:before { content:'✦'; color:#ffa572; font-size:18px }
-    #editor { border-top:1px solid #cbc9be; padding:18px 0 }
-    .fields { display:grid; grid-template-columns:1fr 1fr; gap:16px 26px; margin:18px 0 }
-    .fields > * { min-width:0 }
-    .fields label, .fields legend { font: bold 12px monospace; color:#535446 }
-    .fields input, select { display:block; margin-top:6px; background:#fffdf6; color:#24251f; border:1px solid #bbb9ac; border-radius:9px; width:100%; height:44px; padding:0 12px; font:16px Georgia,serif }
-    .fields input { cursor:text; text-transform:uppercase; letter-spacing:2px; font:bold 17px monospace }
-    fieldset { border:none; padding:0; margin:0 }
-    .choices, .actions { display:flex; gap:6px; flex-wrap:wrap }
-    .choices { margin-top:6px }
-    .choices button { width:46px; padding:7px; background:#fffdf6 }
-    .choices canvas { image-rendering:pixelated }
-    .choices button:before { display:none }
-    .choices [aria-pressed=true] { box-shadow:inset 0 0 0 2px #393b32; border-color:#393b32 }
-    #colors button { background:#252622; border:3px solid #f5f3eb; outline-offset:2px }
-    #colors span { width:22px; height:22px; border-radius:50% }
-    #colors [aria-pressed=true] { box-shadow:0 0 0 2px #393b32 }
-    #pixels { display:grid; width:min(100%,322px); grid-template-columns:repeat(7,1fr); gap:2px; padding:5px; border-radius:10px; background:#131513; margin:10px 0 }
-    #pixels button { background:#30312d; border:none; padding:0; border-radius:4px; min-height:0; aspect-ratio:1 }
-    #pixels button:before { display:none }
-    #pixels [aria-pressed=true] { background:var(--ink) }
-    #pixels button:focus-visible { outline-offset:-3px }
-    #feedback { margin:12px 0; min-height:22px; color:#515544 }
-    #feedback.error { color:#9a320c }
-    #transfer { margin-top:16px }
-    #transfer input { height:auto; margin:10px 0 16px; font-size:16px }
-    #custom { color:#fff; background:#31342e; box-shadow:0 4px #171913 }
-    #custom.lit { box-shadow:0 4px #c34b1f }
-    .devices { align-items:flex-end }
-    main:has(#editor:not([hidden])) .devices { padding:28px 0 22px }
-    #editor summary { border-radius:6px; -webkit-tap-highlight-color:transparent }
-    #send { flex:1; max-width:180px }
-    .keys:has(#custom) { grid-template-columns:repeat(6,1fr) }
-    @media(max-width:700px) {
-      .keys:has(#custom) button { grid-column:span 2; flex-direction:column }
-      .fields { gap:12px }
-      fieldset { grid-column:1/-1 }
-      .choices { justify-content:space-between }
-      .choices button { width:44px }
-      .fields input, select { padding:0 6px }
-      #editor { padding-top:10px }
-      #studio { font-size:12px }
-    }
-    #connection { padding:16px 0; color:#495442; border-top:1px solid #cbc9be }
-    #connection::before { content:'●'; color:#47805c; margin-right:8px }
-    #connection.lost::before { color:#bc461c }
-    [data-live] .transport, [data-live] #offline, [data-live] #playground details { display:none }
-    .rehearse { display:flex; align-items:center; justify-content:space-between; padding:15px 0; gap:15px; border-bottom:1px solid #cbc9be; color:#30352c; text-decoration:none; font-size:18px }
-    .rehearse small { color:#98421d; white-space:nowrap }
-    .rehearse:hover span { text-decoration:underline }
-    @media(max-width:560px){.rehearse{font-size:16px;gap:8px}.rehearse small{font-size:12px}}
-  </style>
-  <main>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Still — Rehearse your notifications</title>
+    <meta
+      name="description"
+      content="When the laundry, doorbell and weather all want the same screen, what should win? Try Still with no setup, then replay your rules on a real pixel clock."
+    />
+    <meta property="og:title" content="Still · The laundry can wait." />
+    <meta
+      property="og:description"
+      content="Three alerts. One tiny screen. Try a different rule and see what you miss."
+    />
+    <meta property="og:image" content="https://still.nit.ai/story/share.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://still.nit.ai/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://still.nit.ai/" />
+    <link rel="icon" href="story/mark.svg" />
+    <link rel="stylesheet" href="story/site.css" />
+    <script defer src="rehearsal/engine.js?v=2"></script>
+    <script defer src="story/demo.js"></script>
+  </head>
+  <body>
     <header>
-      <h1><i></i>Still</h1>
-      <button id="studio" aria-expanded="false" aria-controls="editor">Signal Studio</button>
+      <a class="brand" href="./"
+        ><img alt="" src="story/mark.svg" width="34" height="34" />Still</a
+      >
+      <nav>
+        <a href="#proof">Bench test</a><a href="playground.html">Playground</a
+        ><a href="https://github.com/selfish/still">GitHub ↗</a>
+      </nav>
     </header>
-    <a class="rehearse" href="https://still.nit.ai/rehearsal/"><span>Three alerts, one screen. Which wins?</span><small>Rehearsal ↗</small></a>
-    <section class="devices" aria-label="Simulated displays">
-      <figure>
-        <div class="case">
-          <div class="glass"><canvas id="bar" role="img"></canvas></div>
-          <div class="grille"></div>
+    <main>
+      <section class="hero">
+        <div class="pitch">
+          <small>Notification rehearsal for pixel clocks</small>
+          <h1>The laundry<br />can wait<span>.</span></h1>
+          <p>
+            Your washer finishes. The doorbell rings. Then a rain alert arrives.
+            Which one gets the screen?
+          </p>
+          <a class="cta" id="edit" href="rehearsal/"
+            >Edit alerts &amp; timing <b>→</b></a
+          >
+          <p class="fine">
+            Try it in your browser. No account or clock needed.
+          </p>
         </div>
-        <figcaption class="mono">Bar / 80 × 24</figcaption>
-      </figure>
-      <figure>
-        <div class="case">
-          <div class="glass"><canvas id="tile" role="img"></canvas></div>
+        <div class="demo">
+          <div class="desk">
+            <div class="meta">
+              <small>Kitchen &nbsp; / &nbsp; 09 s in</small
+              ><button id="reset">↺ Reset</button>
+            </div>
+            <div class="object">
+              <div class="clock">
+                <canvas
+                  width="640"
+                  height="160"
+                  id="matrix"
+                  role="img"
+                  aria-label="Doorbell"
+                ></canvas>
+              </div>
+            </div>
+            <div class="tabs" role="group" aria-label="Choose a rule">
+              <button data-mode="0">In order</button
+              ><button data-mode="1">Newest</button
+              ><button data-mode="2" aria-pressed="true">Still</button>
+            </div>
+          </div>
+          <div class="now">
+            <p id="reason" aria-live="polite">
+              Still keeps the doorbell visible. Rain can wait.
+            </p>
+            <button id="answer">Answer door</button>
+          </div>
+          <noscript
+            >JavaScript runs this example locally.
+            <a href="rehearsal/">Explore the rules.</a></noscript
+          >
         </div>
-        <figcaption class="mono">Tile / 32²</figcaption>
-      </figure>
-    </section>
-    <section id="editor" hidden aria-label="Signal Studio">
-      <div class="row"><h2>Design a signal</h2><small>Live preview</small></div>
-      <div class="fields">
-        <label>Bar · 7 max<input id="long" maxlength="7" value="TEA UP" autocomplete="off" spellcheck="false"></label>
-        <label>Tile · 4 max<input id="short" maxlength="4" value="TEA" autocomplete="off" spellcheck="false"></label>
-        <fieldset><legend id="stampLabel">Pixel stamp</legend><div class="choices" id="stamps"></div></fieldset>
-        <fieldset><legend id="lightLabel">Light</legend><div class="choices" id="colors"></div></fieldset>
-        <label>Priority<select id="rank"><option value="1">1 · Low</option><option value="2">2 · Gentle</option><option value="3" selected>3 · Normal</option><option value="4">4 · High</option><option value="5">5 · Urgent</option></select></label>
-        <label>Lifetime<select id="life"></select></label>
-      </div>
-      <details id="sketch"><summary>Draw your own · 7 × 7</summary>
-        <p>Tap a pixel to switch it on or off.</p><div id="pixels"></div><button id="blank">Erase stamp</button>
-      </details>
-      <p role="status" id="feedback"></p>
-      <div class="actions"><button id="send">Send now</button><button id="save">Save locally</button><button id="back">Back</button></div>
-      <details id="transfer"><summary>Import or export · JSON</summary>
-        <button id="export">Export design</button>
-        <label>Import a Still v1 design into preview (2 KB max)<input type="file" accept=".json,application/json" id="import"></label>
-      </details>
-    </section>
-    <div id="playground">
-    <p id="connection" hidden role="status">Connecting to local input…</p>
-    <div class="row">
-      <h2>Send a signal</h2>
-      <div class="toggles">
-        <button aria-pressed="false" id="quiet">Quiet</button
-        ><button aria-pressed="false" id="offline">Offline</button>
-      </div>
-    </div>
-    <div class="keys" id="keys"></div>
-    <div class="transport">
-      <button id="play">Ⅱ Pause</button
-      ><output id="time" aria-live="off"></output
-      ><input
-        id="seek"
-        aria-label="Simulation time in seconds"
-        type="range"
-        min="0"
-        max="120"
-        value="0"
-      /><button id="reset">↺ Reset</button>
-    </div>
-    <section class="note" role="status">
-      <div>
-        <div id="now"></div>
-        <button id="dismiss" hidden>Dismiss</button>
-      </div>
-      <p id="why"></p>
-      <button id="clear" hidden>Clear Studio signal</button>
-    </section>
-    <details>
-      <summary>Under the glass · policy &amp; event data</summary>
-      <p>
-        Both displays read the same signals. Highest priority wins; the newest
-        breaks ties. A repeat refreshes that source. Lower priorities can return
-        until their lifetime ends. Quiet admits only priority 5. Offline drops
-        incoming remote signals and hides cached ones, but time keeps passing.
-        The timer and Studio run locally. Dismiss clears only the alert you saw.
-        Clear Studio withdraws the Studio signal even while it waits. Scrub back to undo.
+      </section>
+      <section class="strip" aria-label="How each rule handles this moment">
+        <div>
+          <small>01 &nbsp; / &nbsp; In order</small>
+          <h2 id="q"></h2>
+          <p id="qt"></p>
+        </div>
+        <div>
+          <small>02 &nbsp; / &nbsp; Newest</small>
+          <h2 id="r"></h2>
+          <p id="rt"></p>
+        </div>
+        <div>
+          <small>03 &nbsp; / &nbsp; Still</small>
+          <h2 id="s"></h2>
+          <p id="st"></p>
+        </div>
+      </section>
+      <p class="note">
+        Same arrivals, three rules. In order and Newest just queue or replace
+        messages. Still also considers priority, acknowledgements and original
+        deadlines. <a id="inspect" href="rehearsal/">Inspect every second →</a>
       </p>
-      <p>
-        Scrub to pause. Editing the past replaces the future. At two minutes the
-        simulation stops; the clock keeps local time while playing. Reset starts
-        fresh. Only a design you explicitly save persists in this browser.
-      </p>
-      <pre id="data"></pre>
-    </details>
-    </div>
-  </main>
-  <script>
-    "use strict";
-    const $ = (id) => document.getElementById(id);
-    const sources = {
-      courier: [
-        "Courier",
-        "Courier arriving",
-        "AT DOOR",
-        "DOOR",
-        4,
-        20,
-        "#ff9958",
-        "00022222000/00211111200/02222222220/02112111220/02112111220/02112111220/02111111220/02112221220/02111111220/02222222220",
-      ],
-      laundry: [
-        "Laundry",
-        "Laundry finished",
-        "WASHED",
-        "DONE",
-        2,
-        55,
-        "#68d8fa",
-        "02222222220/02121133220/02222222220/02113331120/02131113120/02131113120/02132223120/02113331120/02222222220/02000000200",
-      ],
-      meeting: [
-        "Meeting",
-        "Meeting starting",
-        "MEETING",
-        "MEET",
-        3,
-        30,
-        "#caa3ff",
-        "00200000200/02222222220/00200000200/02222222220/02111111120/02121212120/02111111120/02121211120/02222222220",
-      ],
-      timer: [
-        "Kitchen timer",
-        "Kitchen timer finished",
-        "TIME UP",
-        "RING",
-        5,
-        12,
-        "#ff7157",
-        "00002220000/00000200000/22022222022/00211311200/02111311120/02111333120/02111111120/00211111200/00022222000/00200000200",
-      ],
-      deploy: [
-        "Deploy",
-        "Deployment complete",
-        "SHIPPED",
-        "LIVE",
-        1,
-        40,
-        "#88e3a5",
-        "00000200000/00002220000/00022222000/00021312000/00022222000/00222222200/02222222220/02022222020/00000300000/00003330000/00000300000",
-      ],
-    };
-    // The append-only stream is also the replay format. Times are simulation seconds.
-    function decide(stream, t) {
-      const cache = new Map(),
-        dropped = new Map(),
-        dismissed = new Map(), cleared = new Map();
-      let quiet = false,
-        offline = false;
-      for (const e of stream) {
-        if (e.at > t) break;
-        if (e.kind === "quiet") quiet = e.on;
-        else if (e.kind === "offline") offline = e.on;
-        else if (e.kind === "dismiss" || e.kind === "clear") {
-          const shown = cache.get(e.target);
-          if (shown && shown.seq === e.targetSeq && e.at < shown.at + shown.ttl) {
-            cache.delete(e.target);
-            (e.kind === 'clear' ? cleared : dismissed).set(e.target, shown);
-          }
-        } else if (offline && !e.local) dropped.set(e.kind, e);
-        else {
-          cache.set(e.kind, e);
-          dropped.delete(e.kind);
-          dismissed.delete(e.kind);
-          cleared.delete(e.kind);
-        }
-      }
-      const live = [...cache.values()]
-        .filter((e) => t < e.at + e.ttl)
-        .sort((a, b) => b.priority - a.priority || b.seq - a.seq);
-      const winner = live.find(
-        (e) => (!offline || e.local) && (!quiet || e.priority >= 5),
-      );
-      return { winner, offline, quiet, live, cache, dropped, dismissed, cleared };
-    }
-    const connected = document.documentElement.hasAttribute('data-live');
-    const ended = () => !connected && t >= 120;
-    let stream = [],
-      t = 0,
-      base = Date.now(),
-      running = true,
-      mark = performance.now();
-    function advance() {
-      if (connected) {
-        t = (Date.now()-base)/1000;
-        return;
-      }
-      const n = performance.now();
-      if (running) {
-        if (!stream.length && t === 0) base = Date.now();
-        else t = Math.min(120, t + (n - mark) / 1000);
-      }
-      mark = n;
-      if (t >= 120) running = false;
-    }
-    let sequence = 0;
-    function add(kind, seen, packet) {
-      advance();
-      if (ended()) return;
-      // Ignore stale taps before forking the replay or clearing a newer signal.
-      if (kind === "dismiss" && (!seen || decide(stream, t).winner !== seen)) return render();
-      if (kind === 'clear' && (!seen || !seen.design || !decide(stream,t).live.includes(seen))) return render();
-      stream = stream.filter((e) => e.at <= t);
-      const state = decide(stream, t),
-        s = packet ? face(packet.design) : kind === 'custom' ? face(current) : sources[kind];
-      const e = { kind, at: connected ? t : Math.floor(t), seq: connected ? sequence++ : stream.length };
-      if (packet) e.design = packet.design;
-      if (kind === 'custom') e.design = current;
-      if (kind === "dismiss" || kind === 'clear') {
-        Object.assign(e, { target: seen.kind, targetSeq: seen.seq });
-      } else if (s)
-        Object.assign(e, {
-          priority: s[4],
-          ttl: packet ? (packet.expires-base)/1000-t : s[5],
-          local: kind === "timer" || kind === 'custom' || kind === 'input',
-        });
-      else e.on = !state[kind];
-      // Live has no rewind or Offline switch. Keep only the latest per source.
-      if (connected) stream = stream.filter(old => e.target ? old.target !== e.target : old.kind !== kind && old.target !== kind);
-      stream.push(e);
-      last = "";
-      render();
-    }
-    const glyphs = {
-      A: "25755",
-      B: "65656",
-      C: "34443",
-      D: "65556",
-      E: "74647",
-      F: "74644",
-      G: "34553",
-      H: "55755",
-      I: "72227",
-      J: "11152",
-      K: "55655",
-      L: "44447",
-      M: "57755",
-      N: "57555",
-      O: "25552",
-      P: "65644",
-      Q: "25573",
-      R: "65655",
-      S: "34216",
-      T: "72222",
-      U: "55557",
-      V: "55552",
-      W: "55775",
-      X: "55255",
-      Y: "55222",
-      Z: "71247",
-      0: "75557",
-      1: "26227",
-      2: "71747",
-      3: "71717",
-      4: "55711",
-      5: "74717",
-      6: "74757",
-      7: "71111",
-      8: "75757",
-      9: "75717",
-      ":": "02020",
-      " ": "00000",
-    };
-    const amber = "#ffbb62",
-      cream = "#fff0cf";
-    function matrix(c, w, h, key = false) {
-      const p = 8;
-      c.width = w * p;
-      c.height = h * p;
-      const ctx = c.getContext("2d");
-      function dot(x, y, col) {
-        ctx.fillStyle = col;
-        ctx.fillRect(x * p, y * p, key ? p : p - 1, key ? p : p - 1);
-      }
-      if (!key)
-        for (let i = 0; i < w; i++)
-          for (let j = 0; j < h; j++) dot(i, j, "#252622");
-      function text(msg, x, y, col, k = 1, gap = k) {
-        for (const ch of msg) {
-          [...glyphs[ch]].forEach((bits, r) => {
-            for (let a = 0; a < 3 * k; a++)
-              if (bits & (4 >> Math.floor(a / k)))
-                for (let b = 0; b < k; b++) dot(x + a, y + r * k + b, col);
-          });
-          x += 3 * k + gap;
-        }
-      }
-      function icon(s, x, y) {
-        s[7].split("/").forEach((row, j) =>
-          [...row].forEach((v, i) => {
-            if (+v)
-              dot(
-                x + i,
-                y + j,
-                key
-                  ? ["", "#fff9e9", "#302f2a", s[6]][v]
-                  : ["", "#443f36", s[6], cream][v],
-              );
-          }),
-        );
-      }
-      return { dot, text, icon };
-    }
-    for (const [id, s] of Object.entries(sources)) {
-      const b = document.createElement("button"),
-        c = document.createElement("canvas");
-      matrix(c, 11, 11, true).icon(s, 0, 0);
-      c.setAttribute("aria-hidden", "true");
-      b.append(c, s[0]);
-      b.id = id;
-      b.title = s[1];
-      b.onclick = () => add(id);
-      $("keys").append(b);
-    }
-    // Studio v1 is a flat, bounded record. Never load HTML, styles or URLs.
-    const colors = {Apricot:'#ffab66', Mint:'#88e3a5', Sky:'#68d8fa', Lilac:'#caa3ff', Rose:'#ff8693'};
-    const stamps = {
-      Cup:'0101000/0010100/0000000/1111110/1000101/1000110/0111000',
-      Leaf:'0000111/0011001/0100101/1001001/1010010/1101100/1010000',
-      Heart:'0110110/1111111/1111111/1111111/0111110/0011100/0001000',
-      Moon:'0011100/0110000/1100000/1100000/1110001/0111110/0011100',
-      Spark:'0001000/0001000/0011100/1111111/0011100/0001000/0001000'
-    };
-    const slot = 'still.design.v1';
-    let ink = 'Mint', bits = stamps.Cup.replaceAll('/',''), current, resume, storageNotice;
-    function validate(d) {
-      if (!d || d.version !== 1) throw Error('Expected a Still version 1 design.');
-      if (Object.keys(d).length !== 7 || !['bar','color','icon','priority','tile','ttl','version'].every(k=>Object.hasOwn(d,k)))
-        throw Error('Missing or extra design fields.');
-      for (const [key,max] of [['bar',7],['tile',4]]) {
-        const v = d[key];
-        if (typeof v !== 'string' || !v || v.length > max || v.trim() !== v || /[^A-Z0-9 :]/.test(v))
-          throw Error(`Use 1–${max} characters for ${key}: A–Z, 0–9, spaces or colon.`);
-      }
-      if (typeof d.icon !== 'string' || !/^[01]{49}$/.test(d.icon) || !d.icon.includes('1'))
-        throw Error('Use a 7 × 7 stamp with at least one lit pixel.');
-      if (typeof d.color !== 'string' || !Object.hasOwn(colors,d.color)) throw Error('Choose a Studio color.');
-      for (const [key,max] of [['priority',5],['ttl',120]])
-        if (!Number.isInteger(d[key]) || d[key]<1 || d[key]>max) throw Error(`${key} must be a whole number from 1 to ${max}.`);
-      return Object.freeze(d);
-    }
-    function decode(raw) {
-      if (new TextEncoder().encode(raw).length > 2048) throw Error('Design exceeds 2 KB.');
-      let d;
-      try { d = JSON.parse(raw); } catch { throw Error('Invalid JSON. Choose a Still export.'); }
-      validate(d);
-      // Once values are validated as flat scalars, count key tokens before accepting last-key-wins JSON.
-      if (raw.match(/"(?:[^"\\]|\\.)*"\s*:/g)?.length !== 7) throw Error('Duplicate field.');
-      return d;
-    }
-    function face(d) {
-      const rows = d.icon.replaceAll('1','2').match(/.{7}/g).map(r=>'00'+r+'00');
-      return [d.bar,d.bar,d.bar,d.tile,d.priority,d.ttl,colors[d.color],['0','0',...rows].join('/')];
-    }
-    const source = e => e.design ? face(e.design) : sources[e.kind];
-    function mount(d) {
-      current = d;
-      const b = $('custom') || document.createElement('button'), c = document.createElement('canvas');
-      b.id = 'custom';
-      const stamp = face(d);
-      stamp[7] = stamp[7].replaceAll('2','3');
-      matrix(c,11,11,true).icon(stamp,0,0);
-      c.setAttribute('aria-hidden','true');
-      b.replaceChildren(c,d.bar);
-      b.onclick = () => add('custom');
-      b.disabled = t >= 120;
-      $('keys').append(b);
-    }
-    function draft() {
-      return validate({version:1,bar:$('long').value.trim().toUpperCase(),tile:$('short').value.trim().toUpperCase(),
-        priority:+$('rank').value,ttl:+$('life').value,color:ink,icon:bits});
-    }
-    function load(d) {
-      $('long').value=d.bar; $('short').value=d.tile;
-      $('rank').value=d.priority; $('life').value=d.ttl;
-      ink=d.color; bits=d.icon;
-    }
-    function feedback(msg,error=false) {
-      $('feedback').textContent=msg;
-      $('feedback').classList.toggle('error',error);
-    }
-    function preview() {
-      $('lightLabel').textContent='Light · '+ink;
-      $('pixels').style.setProperty('--ink', colors[ink]);
-      for (const b of $('pixels').children) b.setAttribute('aria-pressed',bits[b.value]==='1');
-      for (const b of $('colors').children) b.setAttribute('aria-pressed',ink===b.value);
-      for (const b of $('stamps').children) b.setAttribute('aria-pressed',bits===b.value);
-      $('stampLabel').textContent = 'Pixel stamp · ' + ($('stamps').querySelector('[aria-pressed=true]')?.title || 'Custom');
-      let winner;
-      try {
-        const design=draft();
-        winner={design,at:t,ttl:design.ttl};
-        const state=decide(stream,t), w=state.winner;
-        if (state.quiet && design.priority<5) feedback('Quiet is on. The signal will wait while its lifetime counts down.');
-        else if (w && w.kind!=='custom' && w.priority>design.priority) feedback(`Waits behind ${source(w)[0]} (priority ${w.priority}).`);
-        else feedback(design.priority===5 ? 'Urgent signals play even in Quiet.' : 'Higher priorities can interrupt. Quiet mode mutes this signal.');
-      } catch (e) { feedback(e.message,true); }
-      for (const id of ['bar','tile']) draw(id,{winner},new Date(base+t*1000));
-      $('save').disabled=$('export').disabled=!winner;
-      $('send').disabled=!winner || t>=120;
-      if (winner && t>=120) feedback('Rewind or reset the playground before sending.');
-    }
-    function choice(group,label,value,action) {
-      const b=document.createElement('button');
-      b.value=value; b.title=label; b.setAttribute('aria-label',label);
-      b.onclick=()=>{ action(); preview(); };
-      $(group).append(b);
-      return b;
-    }
-    for (let i=1;i<=120;i++) $('life').add(new Option(`${i} s`,i,false,i===30));
-    for (const [name,hex] of Object.entries(colors)) {
-      const swatch=document.createElement('span');
-      swatch.style.background=hex;
-      choice('colors',name,name,()=>ink=name).append(swatch);
-    }
-    for (const [name,rows] of Object.entries(stamps)) {
-      const value=rows.replaceAll('/',''), c=document.createElement('canvas');
-      matrix(c,9,9,true).icon(face({icon:value}),-1,-1);
-      choice('stamps',name,value,()=>bits=value).append(c);
-    }
-    for (let i=0;i<49;i++) choice('pixels',`Row ${1+Math.floor(i/7)}, column ${1+i%7}`,i,()=>{
-      bits=bits.slice(0,i)+(bits[i]==='1'?'0':'1')+bits.slice(i+1);
-    });
-    $('blank').onclick=()=>{ bits='0'.repeat(49); preview(); };
-    for (const id of ['long','short','rank','life']) $(id).oninput=preview;
-    function edit(open) {
-      $('editor').hidden=!open;
-      $('playground').hidden=open;
-      $('studio').setAttribute('aria-expanded',open);
-      $('studio').textContent=open?'Playground':'Signal Studio';
-      if (open) {
-        advance(); resume=running; running=false;
-        preview();
-        if (storageNotice) { feedback(storageNotice,true); storageNotice=''; }
-      } else {
-        running=resume; mark=performance.now(); last=''; render(); $('studio').focus();
-      }
-    }
-    $('studio').onclick=()=>edit($('editor').hidden);
-    $('back').onclick=()=>edit(false);
-    document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('editor').hidden) edit(false); });
-    $('send').onclick=()=>{ mount(draft()); edit(false); add('custom'); $('custom').focus(); };
-    $('save').onclick=()=>{
-      const d=draft();
-      try { localStorage.setItem(slot,JSON.stringify(d)); }
-      catch { return feedback('Storage unavailable. Export a JSON copy instead.',true); }
-      mount(d); feedback('Saved to this browser. Your signal is on the playground.');
-    };
-    $('export').onclick=()=>{
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([JSON.stringify(draft(),null,2)],{type:'application/json'}));
-      a.download='still.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-    };
-    $('import').onchange=async function() {
-      const file=this.files[0]; this.value='';
-      if (!file) return;
-      try {
-        if (file.size>2048) throw Error('Design exceeds 2 KB.');
-        const d=decode(await file.text());
-        if ($('editor').hidden) return;
-        load(d); preview(); feedback('Imported into preview. Save locally to keep it.');
-      } catch(e) { feedback(e.message,true); }
-    };
-    try {
-      const raw=localStorage.getItem(slot);
-      if (raw!==null) { const d=decode(raw); load(d); mount(d); }
-    } catch { storageNotice='Could not restore a design. Try importing a JSON copy.'; }
-    function draw(id, state, date) {
-      const wide = id === "bar",
-        w = wide ? 80 : 32,
-        h = wide ? 24 : 32,
-        c = $(id),
-        { dot, text, icon } = matrix(c, w, h),
-        e = state.winner;
-      const clock = date.toTimeString().slice(0, 5),
-        day = (date.getDay() + 6) % 7;
-      // One-pixel date rail, Monday first.
-      for (let i = 0; i < 7; i++)
-        for (let j = 0; j < (wide ? 9 : 3); j++)
-          dot(2 + i * (wide ? 11 : 4) + j, 0, i === day ? amber : "#574e40");
-      c.setAttribute(
-        "aria-label",
-        `${id}: ${e ? source(e)[1] + ' · ' + source(e)[wide?2:3] : date.toDateString() + " " + clock}`,
-      );
-      if (e) {
-        const s = source(e);
-        icon(s, wide ? 5 : 10, wide ? 7 : 4);
-        const msg = wide ? s[2] : s[3];
-        text(msg, wide ? 21 : Math.round((33-7*msg.length)/2), wide ? 7 : 18, s[6], 2, wide ? 2 : 1);
-        for (let i = 0; i < Math.ceil((e.at + e.ttl - t) / s[5] * (w - 4)); i++)
-          dot(i + 2, h - 2, s[6]);
-        return;
-      }
-      const stamp = date
-        .toLocaleDateString("en-US", { month: "short", day: "2-digit" })
-        .toUpperCase();
-      if (wide) {
-        for (let x = -7; x <= 7; x++)
-          for (let y = -7; y <= 3; y++)
-            if (x * x + y * y <= 49)
-              dot(x + 13, y + 13, y < 0 ? amber : "#ff834b");
-        for (let x = 0; x < 23; x++)
-          for (let y = 0; y < 3; y++)
-            if ((x + y * 4) % 9 < 6)
-              dot(2 + x, 18 + y * 2, ["#e96c40", "#ad5838", "#764534"][y]);
-        text(clock, 32, 3, cream, 2);
-        text(
-          date.toDateString().slice(0, 3).toUpperCase() + " " + stamp,
-          32,
-          17,
-          amber,
-        );
-      } else {
-        text(clock.slice(0, 2), 9, 3, cream, 2);
-        text(clock.slice(3), 9, 15, amber, 2);
-        text(stamp, 5, 27, cream);
-      }
-    }
-    let last = "";
-    function render() {
-      if (!$('editor').hidden) return;
-      const sec = Math.floor(t),
-        key = [
-          connected && stream.map(e=>e.ttl ? Math.max(0,Math.ceil(e.at+e.ttl-t)) : '').join(),
-          sec,
-          stream.length,
-          stream.at(-1)?.kind,
-          running,
-          Math.floor((base + t * 1000) / 1000),
-        ].join("/");
-      if (last === key) return;
-      last = key;
-      const state = decide(stream, t),
-        { winner: w, offline, quiet, live, cache, dropped } = state,
-        date = new Date(base + t * 1000);
-      for (const id of ["bar", "tile"]) draw(id, state, date);
-      for (const b of document.querySelectorAll(".keys button,.toggles button"))
-        b.disabled = ended();
-      $("seek").setAttribute("aria-valuetext", `${sec} of 120 seconds`);
-      $("play").textContent = running
-        ? "Ⅱ Pause"
-        : t >= 120
-          ? "Replay"
-          : "▶ Play";
-      $("time").textContent =
-        `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-      $("seek").value = sec;
-      for (const id of ["offline", "quiet"])
-        $(id).setAttribute("aria-pressed", state[id]);
-      for (const id in sources) $(id).classList.toggle("lit", id === w?.kind);
-      $('custom')?.classList.toggle('lit', w?.design === current && !!current);
-      const name = (e) => source(e)[0],
-        lines = [];
-      if (w && connected)
-        lines.push(`${name(w)} · priority ${w.priority} of 5 · ${Math.ceil(w.at+w.ttl-t)} s left.`);
-      else if (w)
-        lines.push(
-          `${name(w)} has priority ${w.priority} of 5, until ${Math.floor((w.at + w.ttl) / 60)}:${String((w.at + w.ttl) % 60).padStart(2, "0")}.`,
-        );
-      for (const e of live)
-        if (e !== w)
-          lines.push(
-            `${name(e)} ${offline && !e.local ? "hidden while offline" : quiet && e.priority<5 ? "muted by quiet mode" : `waits behind ${name(w)} (${e.priority===w.priority?'newer wins':`${e.priority} < ${w.priority}`})`}.`,
-          );
-      for (const e of state.dismissed.values())
-        lines.push(`${name(e)} dismissed.`);
-      for (const e of state.cleared.values()) lines.push(`${name(e)} cleared by ${connected?'local input':'Studio'}.`);
-      for (const e of dropped.values())
-        lines.push(`${name(e)} dropped offline.`);
-      const expired = [...cache.values()]
-        .filter((e) => !live.includes(e))
-        .map(name);
-      if (expired.length) lines.push(`Expired: ${expired.join(", ")}.`);
-      if (!w && !lines.length)
-        lines.push(
-          offline
-            ? "Remote signals are disconnected. Studio and the timer still work."
-            : quiet
-              ? "Only priority 5 can interrupt quiet mode."
-              : "Tap Laundry, then Courier. Watch what happens when they both need your attention.",
-        );
-      if (!running && t >= 120)
-        lines.push("End of replay. Reset or rewind to send signals.");
-      const set = (id, value) => {
-        if ($(id).textContent !== value) $(id).textContent = value;
-      };
-      const dismiss = $("dismiss");
-      if ((!w || ended()) && document.activeElement === dismiss) $(connected?'quiet':'play').focus();
-      dismiss.hidden = !w || ended();
-      dismiss.setAttribute("aria-label", w ? `Dismiss ${name(w)}` : "Dismiss");
-      dismiss.onclick = () => add("dismiss", w);
-      const waiting = live.find(e=>e.kind==='custom' && e!==w);
-      $('clear').hidden = !waiting || t>=120;
-      $('clear').onclick = () => add('clear',waiting);
-      set("now", w ? source(w)[1] : "Local clock");
-      set("why", lines.join("\n"));
-      set(
-        "data",
-        JSON.stringify(stream.filter((e) => e.at <= t).slice(-5), null, 2),
-      );
-    }
-    for (const id of ["quiet", "offline"]) $(id).onclick = () => add(id);
-    $("seek").oninput = (e) => {
-      advance();
-      running = false;
-      t = +e.target.value;
-      render();
-    };
-    $("play").onclick = () => {
-      advance();
-      if (t >= 120) t = 0;
-      running = !running;
-      render();
-    };
-    $("reset").onclick = () => {
-      stream = [];
-      base = Date.now();
-      t = 0;
-      running = true;
-      mark = performance.now();
-      last = "";
-      render();
-    };
-    if (connected) {
-      $('studio').textContent='Open playground ↗';
-      $('studio').onclick=()=>window.open('/studio','_blank','noopener');
-      $('connection').hidden=false;
-      let revision;
-      async function listen() {
-        const status=$('connection');
-        try {
-          const res=await fetch('/signal',{headers:{'X-Still':'1'},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(3000)});
-          if (!res.ok) throw Error();
-          const packet=await res.json();
-          const active=packet.design && packet.expires>Date.now();
-          if (active) validate(packet.design);
-          if (packet.revision!==revision) {
-            advance();
-            if (active) add('input',null,packet);
-            else {
-              const old=decide(stream,t).live.find(e=>e.kind==='input');
-              if (old) add('clear',old);
-            }
-            revision=packet.revision;
-          }
-          const label='Local input · '+(active ? packet.design.bar : 'listening');
-          if (status.textContent!==label) status.textContent=label;
-          status.classList.remove('lost');
-        } catch {
-          if (!status.classList.contains('lost')) status.textContent='Local input disconnected · retrying';
-          status.classList.add('lost');
-        }
-        setTimeout(listen,500);
-      }
-      listen();
-      document.addEventListener('visibilitychange',()=>{ advance(); render(); });
-    }
-    render();
-    if (!connected && new URLSearchParams(location.search).has('studio')) edit(true);
-    setInterval(() => {
-      advance();
-      render();
-    }, 100);
-  </script>
+      <section id="proof">
+        <div>
+          <small>Bench test &nbsp; / &nbsp; AWTRIX 3 · 0.98</small>
+          <h2>What reached the clock?</h2>
+          <p>
+            We played a second scene on a real 32 × 8 clock. A call breaks
+            through quiet time. A meeting reminder expires unheard. A build
+            update returns with just one second left.
+          </p>
+          <p>
+            We read the pixels back from the clock five times. Every sample
+            matched the preview. This was a timed replay, not a live feed.
+          </p>
+          <a href="rehearsal/#desk">Try Quiet desk →</a>
+        </div>
+        <div class="report">
+          <div class="meta">
+            <small>Device readback</small
+            ><a href="story/desk.json">Raw pixels ↗</a>
+          </div>
+          <div id="samples"></div>
+          <p class="fine">
+            24 s &nbsp; / &nbsp; Normal clock rotation resumed.
+          </p>
+        </div>
+      </section>
+      <section class="case">
+        <h2>Do you need Still?</h2>
+        <div>
+          <p>
+            For a single alert, stick with your automation.
+            <a
+              href="https://blueforcer.github.io/awtrix-ng/esp32/reference/payload/"
+              >AWTRIX NG</a
+            >
+            already queues, replaces and dismisses messages. A script can do
+            more.
+          </p>
+          <p>
+            Still is for the moment you lose track of how those rules interact.
+            Test a bad day in seconds, change one rule, then share a replay that
+            shows why.
+          </p>
+          <p>
+            Try a case that actually happened to you. If your current setup
+            handles it better, we want that story too.
+          </p>
+          <a
+            class="cta"
+            href="https://github.com/selfish/still/issues/new?template=collision.yml"
+            >Share a case on GitHub <b>↗</b></a
+          >
+          <p class="fine">
+            Public issue. Use invented labels, never personal data.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <b>Still &nbsp; / &nbsp; Prototype</b>
+      <nav>
+        <a href="playground.html?studio">Signal Studio</a
+        ><a href="rehearsal/">Rehearsal</a
+        ><a href="https://github.com/selfish/still#clock-replay"
+          >Clock player ↗</a
+        >
+      </nav>
+    </footer>
+  </body>
 </html>

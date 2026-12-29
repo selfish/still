@@ -10,7 +10,7 @@ with sync_playwright() as pw:
         page = browser.new_page(viewport=dict(width=width,height=height),has_touch=width<600,is_mobile=width<600,offline=True)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
-        page.goto((root/'index.html').as_uri())
+        page.goto((root/'playground.html').as_uri())
         click=page.tap if width<600 else page.click
         click('#play')
         page.screenshot(path=out/f'{label}.png',full_page=True)
