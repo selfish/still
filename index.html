@@ -478,6 +478,10 @@
       #editor { padding-top:10px }
       #studio { font-size:12px }
     }
+    #connection { padding:16px 0; color:#495442; border-top:1px solid #cbc9be }
+    #connection::before { content:'●'; color:#47805c; margin-right:8px }
+    #connection.lost::before { color:#bc461c }
+    [data-live] .transport, [data-live] #offline, [data-live] #playground details { display:none }
   </style>
   <main>
     <header>
@@ -505,7 +509,7 @@
         <label>Bar · 7 max<input id="long" maxlength="7" value="TEA UP" autocomplete="off" spellcheck="false"></label>
         <label>Tile · 4 max<input id="short" maxlength="4" value="TEA" autocomplete="off" spellcheck="false"></label>
         <fieldset><legend id="stampLabel">Pixel stamp</legend><div class="choices" id="stamps"></div></fieldset>
-        <fieldset><legend>Light</legend><div class="choices" id="colors"></div></fieldset>
+        <fieldset><legend id="lightLabel">Light</legend><div class="choices" id="colors"></div></fieldset>
         <label>Priority<select id="rank"><option value="1">1 · Low</option><option value="2">2 · Gentle</option><option value="3" selected>3 · Normal</option><option value="4">4 · High</option><option value="5">5 · Urgent</option></select></label>
         <label>Lifetime<select id="life"></select></label>
       </div>
@@ -520,6 +524,7 @@
       </details>
     </section>
     <div id="playground">
+    <p id="connection" hidden role="status">Connecting to local input…</p>
     <div class="row">
       <h2>Send a signal</h2>
       <div class="toggles">
@@ -655,12 +660,18 @@
       );
       return { winner, offline, quiet, live, cache, dropped, dismissed, cleared };
     }
+    const connected = document.documentElement.hasAttribute('data-live');
+    const ended = () => !connected && t >= 120;
     let stream = [],
       t = 0,
       base = Date.now(),
       running = true,
       mark = performance.now();
     function advance() {
+      if (connected) {
+        t = (Date.now()-base)/1000;
+        return;
+      }
       const n = performance.now();
       if (running) {
         if (!stream.length && t === 0) base = Date.now();
@@ -669,26 +680,30 @@
       mark = n;
       if (t >= 120) running = false;
     }
-    function add(kind, seen) {
+    let sequence = 0;
+    function add(kind, seen, packet) {
       advance();
-      if (t >= 120) return;
+      if (ended()) return;
       // Ignore stale taps before forking the replay or clearing a newer signal.
       if (kind === "dismiss" && (!seen || decide(stream, t).winner !== seen)) return render();
-      if (kind === 'clear' && (!seen || seen.kind !== 'custom' || !decide(stream,t).live.includes(seen))) return render();
+      if (kind === 'clear' && (!seen || !seen.design || !decide(stream,t).live.includes(seen))) return render();
       stream = stream.filter((e) => e.at <= t);
       const state = decide(stream, t),
-        s = kind === 'custom' ? face(current) : sources[kind];
-      const e = { kind, at: Math.floor(t), seq: stream.length };
+        s = packet ? face(packet.design) : kind === 'custom' ? face(current) : sources[kind];
+      const e = { kind, at: connected ? t : Math.floor(t), seq: connected ? sequence++ : stream.length };
+      if (packet) e.design = packet.design;
       if (kind === 'custom') e.design = current;
       if (kind === "dismiss" || kind === 'clear') {
         Object.assign(e, { target: seen.kind, targetSeq: seen.seq });
       } else if (s)
         Object.assign(e, {
           priority: s[4],
-          ttl: s[5],
-          local: kind === "timer" || kind === 'custom',
+          ttl: packet ? (packet.expires-base)/1000-t : s[5],
+          local: kind === "timer" || kind === 'custom' || kind === 'input',
         });
       else e.on = !state[kind];
+      // Live has no rewind or Offline switch. Keep only the latest per source.
+      if (connected) stream = stream.filter(old => e.target ? old.target !== e.target : old.kind !== kind && old.target !== kind);
       stream.push(e);
       last = "";
       render();
@@ -797,7 +812,7 @@
     let ink = 'Mint', bits = stamps.Cup.replaceAll('/',''), current, resume, storageNotice;
     function validate(d) {
       if (!d || d.version !== 1) throw Error('Expected a Still version 1 design.');
-      if (Object.keys(d).sort().join() !== 'bar,color,icon,priority,tile,ttl,version')
+      if (Object.keys(d).length !== 7 || !['bar','color','icon','priority','tile','ttl','version'].every(k=>Object.hasOwn(d,k)))
         throw Error('Missing or extra design fields.');
       for (const [key,max] of [['bar',7],['tile',4]]) {
         const v = d[key];
@@ -852,6 +867,7 @@
       $('feedback').classList.toggle('error',error);
     }
     function preview() {
+      $('lightLabel').textContent='Light · '+ink;
       $('pixels').style.setProperty('--ink', colors[ink]);
       for (const b of $('pixels').children) b.setAttribute('aria-pressed',bits[b.value]==='1');
       for (const b of $('colors').children) b.setAttribute('aria-pressed',ink===b.value);
@@ -958,7 +974,7 @@
         icon(s, wide ? 5 : 10, wide ? 7 : 4);
         const msg = wide ? s[2] : s[3];
         text(msg, wide ? 21 : Math.round((33-7*msg.length)/2), wide ? 7 : 18, s[6], 2, wide ? 2 : 1);
-        for (let i = 0; i < Math.ceil((1 - (t - e.at) / e.ttl) * (w - 4)); i++)
+        for (let i = 0; i < Math.ceil((e.at + e.ttl - t) / s[5] * (w - 4)); i++)
           dot(i + 2, h - 2, s[6]);
         return;
       }
@@ -992,6 +1008,7 @@
       if (!$('editor').hidden) return;
       const sec = Math.floor(t),
         key = [
+          connected && stream.map(e=>e.ttl ? Math.max(0,Math.ceil(e.at+e.ttl-t)) : '').join(),
           sec,
           stream.length,
           stream.at(-1)?.kind,
@@ -1005,7 +1022,7 @@
         date = new Date(base + t * 1000);
       for (const id of ["bar", "tile"]) draw(id, state, date);
       for (const b of document.querySelectorAll(".keys button,.toggles button"))
-        b.disabled = t >= 120;
+        b.disabled = ended();
       $("seek").setAttribute("aria-valuetext", `${sec} of 120 seconds`);
       $("play").textContent = running
         ? "Ⅱ Pause"
@@ -1021,7 +1038,9 @@
       $('custom')?.classList.toggle('lit', w?.design === current && !!current);
       const name = (e) => source(e)[0],
         lines = [];
-      if (w)
+      if (w && connected)
+        lines.push(`${name(w)} · priority ${w.priority} of 5 · ${Math.ceil(w.at+w.ttl-t)} s left.`);
+      else if (w)
         lines.push(
           `${name(w)} has priority ${w.priority} of 5, until ${Math.floor((w.at + w.ttl) / 60)}:${String((w.at + w.ttl) % 60).padStart(2, "0")}.`,
         );
@@ -1032,7 +1051,7 @@
           );
       for (const e of state.dismissed.values())
         lines.push(`${name(e)} dismissed.`);
-      for (const e of state.cleared.values()) lines.push(`${name(e)} cleared by Studio.`);
+      for (const e of state.cleared.values()) lines.push(`${name(e)} cleared by ${connected?'local input':'Studio'}.`);
       for (const e of dropped.values())
         lines.push(`${name(e)} dropped offline.`);
       const expired = [...cache.values()]
@@ -1053,8 +1072,8 @@
         if ($(id).textContent !== value) $(id).textContent = value;
       };
       const dismiss = $("dismiss");
-      if ((!w || t >= 120) && document.activeElement === dismiss) $("play").focus();
-      dismiss.hidden = !w || t >= 120;
+      if ((!w || ended()) && document.activeElement === dismiss) $(connected?'quiet':'play').focus();
+      dismiss.hidden = !w || ended();
       dismiss.setAttribute("aria-label", w ? `Dismiss ${name(w)}` : "Dismiss");
       dismiss.onclick = () => add("dismiss", w);
       const waiting = live.find(e=>e.kind==='custom' && e!==w);
@@ -1089,6 +1108,40 @@
       last = "";
       render();
     };
+    if (connected) {
+      $('studio').textContent='Open playground ↗';
+      $('studio').onclick=()=>window.open('/studio','_blank','noopener');
+      $('connection').hidden=false;
+      let revision;
+      async function listen() {
+        const status=$('connection');
+        try {
+          const res=await fetch('/signal',{headers:{'X-Still':'1'},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(3000)});
+          if (!res.ok) throw Error();
+          const packet=await res.json();
+          const active=packet.design && packet.expires>Date.now();
+          if (active) validate(packet.design);
+          if (packet.revision!==revision) {
+            advance();
+            if (active) add('input',null,packet);
+            else {
+              const old=decide(stream,t).live.find(e=>e.kind==='input');
+              if (old) add('clear',old);
+            }
+            revision=packet.revision;
+          }
+          const label='Local input · '+(active ? packet.design.bar : 'listening');
+          if (status.textContent!==label) status.textContent=label;
+          status.classList.remove('lost');
+        } catch {
+          if (!status.classList.contains('lost')) status.textContent='Local input disconnected · retrying';
+          status.classList.add('lost');
+        }
+        setTimeout(listen,500);
+      }
+      listen();
+      document.addEventListener('visibilitychange',()=>{ advance(); render(); });
+    }
     render();
     setInterval(() => {
       advance();
