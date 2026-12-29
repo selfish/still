@@ -131,7 +131,8 @@
         <p>
           For an integration, send boolean true to start or refresh a signal and
           false to clear it, with topic <code>signal/1</code>,
-          <code>signal/2</code>, etc. Only use fresh events. The flow drops
+          <code>signal/2</code>, etc. A repeated true restarts the deadline,
+          even while hidden. Filter duplicates and late events upstream. The flow drops
           retained inputs and outputs non-retained commands. Keep it
           disconnected until you have checked the topic and payload.
         </p>

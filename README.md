@@ -10,6 +10,8 @@ A doorbell should interrupt the laundry. A weather update shouldn’t interrupt 
 - **Try it on hardware:** [five real framebuffer samples](story/desk.json) from one AWTRIX 3 v0.98 replay. The test checks the samples against the exported pixels, not optics, continuous timing, user adoption or NG compatibility.
 - **Help decide whether to build this:** [share a collision or a simpler solution](https://github.com/selfish/still/issues/new?template=collision.yml). Please keep examples anonymous. No trackers, sign-up list, or unpublished cloud service.
 
+**[Can one Node-RED function beat Still?](CHALLENGE.md)** It matched the interruption and recovery, and kept a deadline that Still extended on duplicate input. See the runnable trace, alternatives and public reports.
+
 ## Tools
 
 [Rehearse competing alerts](https://still.nit.ai/rehearsal/) · [Open Signal Studio](https://still.nit.ai/?studio) · [Try the playground](https://still.nit.ai/playground.html)

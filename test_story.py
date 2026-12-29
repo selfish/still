@@ -34,6 +34,8 @@ class Story(unittest.TestCase):
             p.goto(self.url)
             click = p.tap if width<600 else p.click
             expect(p.locator('#samples canvas')).to_have_count(5)
+            expect(p.get_by_role('link', name='Compare six alternatives', exact=False)).to_have_attribute(
+                'href', 'https://github.com/selfish/still/blob/main/CHALLENGE.md')
             p.evaluate('document.fonts.ready')
             p.screenshot(path=OUT/f'story-{width}.png',full_page=True)
             self.assertTrue(p.evaluate('document.documentElement.scrollWidth<=innerWidth'))
