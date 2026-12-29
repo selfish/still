@@ -24,6 +24,15 @@ class Studio(unittest.TestCase):
         p.goto((ROOT/'index.html').as_uri())
         return p
 
+    def test_studio_link(self):
+        p = self.page(390)
+        p.goto((ROOT/'index.html').as_uri() + '?studio')
+        expect(p.locator('#editor')).to_be_visible()
+        p.fill('#long', 'HELLO')
+        p.tap('#send')
+        expect(p.locator('#now')).to_have_text('HELLO')
+        self.assertFalse(self.errors)
+
     def test_composition(self):
         for width in (320, 390, 1280):
             with self.subTest(width=width):

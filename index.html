@@ -1143,6 +1143,7 @@
       document.addEventListener('visibilitychange',()=>{ advance(); render(); });
     }
     render();
+    if (!connected && new URLSearchParams(location.search).has('studio')) edit(true);
     setInterval(() => {
       advance();
       render();

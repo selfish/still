@@ -1,6 +1,8 @@
 # Still · ambient playground
 
-Download and open `index.html` directly in a modern browser. No install, server, network, account or device required. The same file works under `/still/` unchanged.
+[Open Signal Studio](https://still.nit.ai/?studio) · [Try the playground](https://still.nit.ai/)
+
+Design a signal and send it to both displays in your browser. No install, account or device required. The hosted playground never connects to the optional companion. For offline use, open `index.html` directly.
 
 Pause, tap Laundry and Courier, then scrub to 20 seconds: the courier expires and laundry returns. Toggle Offline and advance to 55 seconds. Reconnecting won't resurrect stale laundry. Try Quiet with a meeting and a kitchen timer. Reset clears the replay, not your design.
 
