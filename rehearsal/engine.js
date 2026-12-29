@@ -1,6 +1,9 @@
 // Time is seconds in a rehearsal, milliseconds in the exported flow.
-function pick(events, time) {
+function pick(events, time, quiet = false) {
   return events
+    .filter(
+      (e) => (!quiet || e.rank === 5) && (e.clear == null || time < e.clear),
+    )
     .filter((e) => e.at <= time && time < e.until)
     .sort((a, b) => b.rank - a.rank || b.at - a.at || b.seq - a.seq)[0];
 }
@@ -10,8 +13,9 @@ function scenario(rows) {
   if (!Array.isArray(rows) || rows.length < 2 || rows.length > 5)
     throw Error("Use two to five signals.");
   return rows.map((row, i) => {
-    if (!Array.isArray(row) || row.length !== 4) throw Error("Invalid signal.");
-    const [text, at, life, rank] = row;
+    if (!Array.isArray(row) || ![4, 5].includes(row.length))
+      throw Error("Invalid signal.");
+    const [text, at, life, rank, clear = null] = row;
     if (
       typeof text !== "string" ||
       !/^[A-Z0-9 :]{1,7}$/.test(text) ||
@@ -32,11 +36,39 @@ function scenario(rows) {
       throw Error(
         `Signal ${i + 1}: start at 0–60 seconds, show for 1–60 seconds, priority 1–5.`,
       );
-    return { text, at, life, until: at + life, rank, seq: i, color: colors[i] };
+    if (
+      clear !== null &&
+      (!Number.isInteger(clear) || clear <= at || clear >= at + life)
+    )
+      throw Error(
+        `Signal ${i + 1}: clear after ${at}s and before expiry at ${at + life}s, or leave blank.`,
+      );
+    return {
+      text,
+      at,
+      life,
+      until: at + life,
+      rank,
+      clear,
+      seq: i,
+      color: colors[i],
+    };
   });
 }
 
-function compare(events) {
+function quietWindow(pair) {
+  if (
+    !Array.isArray(pair) ||
+    pair.length !== 2 ||
+    !pair.every(Number.isInteger) ||
+    pair[0] < 0 ||
+    pair[1] <= pair[0] ||
+    pair[1] > 120
+  )
+    throw Error("Quiet needs a start and a later end (0–120 seconds).");
+  return pair;
+}
+function compare(events, quiet = null) {
   const order = events.slice().sort((a, b) => a.at - b.at || a.seq - b.seq);
   let end = 0;
   const queued = order.map((e) => {
@@ -44,13 +76,14 @@ function compare(events) {
     end = start + e.life;
     return { ...e, start, end };
   });
+  if (quiet) end = Math.max(end, quietWindow(quiet)[1]);
   const tracks = [[], [], []];
   for (let t = 0; t < end; t++) {
     const last = order.filter((e) => e.at <= t).at(-1);
     const states = [
       queued.find((e) => e.start <= t && t < e.end),
       last && t < last.until ? last : undefined,
-      pick(events, t),
+      pick(events, t, quiet && quiet[0] <= t && t < quiet[1]),
     ];
     states.forEach((e, i) => {
       if (!e) return;
@@ -59,24 +92,25 @@ function compare(events) {
       else tracks[i].push({ ...e, start: t, end: t + 1 });
     });
   }
-  return { tracks, end };
+  return { tracks, end, quiet };
 }
 
 // Runs inside a Node-RED Function node. No credentials, broker, or external modules.
 function arbitrate(msg, node, context, rules, prefix, choose) {
   if (msg.retain || typeof msg.payload !== "boolean") return;
   const rule = rules.find((r) => msg.topic === "signal/" + (r.seq + 1));
-  if (!rule) return;
+  if (!rule && msg.topic !== "quiet") return;
   const now = Date.now();
   const events = (context.get("events") || []).filter(
-    (e) => e.seq !== rule.seq && now < e.until,
+    (e) => (!rule || e.seq !== rule.seq) && now < e.until,
   );
-  if (msg.payload)
+  if (!rule) context.set("quiet", msg.payload);
+  else if (msg.payload)
     events.push({ ...rule, at: now, until: now + 1000 * rule.life });
   context.set("events", events);
   function refresh() {
     const t = Date.now();
-    const next = choose(context.get("events") || [], t);
+    const next = choose(context.get("events") || [], t, context.get("quiet"));
     const old = context.get("shown");
     if (!next && !old) return;
     if (old && next && old.seq === next.seq && old.until === next.until) return;
@@ -130,6 +164,21 @@ function makeFlow(events, prefix) {
     y: 80 + i * 60,
     wires: [["still_pick"]],
   }));
+  const clears = inputs.map((input, i) => ({
+    ...input,
+    id: "still_clear_" + i,
+    name: `Clear ${i + 1} · ${events[i].text}`,
+    payload: "false",
+    y: input.y + 30,
+  }));
+  const switches = [true, false].map((on, i) => ({
+    ...inputs[0],
+    id: "still_quiet_" + i,
+    name: on ? "Quiet on" : "Quiet off",
+    topic: "quiet",
+    payload: String(on),
+    y: 100 + events.length * 60 + i * 40,
+  }));
   const rules = events.map(({ text, life, rank, color, seq }) => ({
     text,
     life,
@@ -147,6 +196,8 @@ function makeFlow(events, prefix) {
       info: "Manual inject buttons → debug only. To integrate, feed signal/1 etc. with boolean true (start) or false (clear). Use fresh events only.",
     },
     ...inputs,
+    ...clears,
+    ...switches,
     {
       id: "still_pick",
       z,
@@ -154,7 +205,8 @@ function makeFlow(events, prefix) {
       name: "Still · current signal",
       func,
       outputs: 1,
-      initialize: "context.set('events',[]); context.set('shown',null);",
+      initialize:
+        "context.set('events',[]); context.set('shown',null); context.set('quiet',false);",
       finalize: "",
       libs: [],
       x: 420,

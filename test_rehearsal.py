@@ -64,6 +64,27 @@ class Rehearsal(unittest.TestCase):
                 click('#rows .line:last-child button');self.assertEqual(p.locator('.line').count(),3)
                 p.close()
 
+    def test_desk(self):
+        for width in (320,390,1280):
+            p=self.page(width)
+            click=p.tap if width<600 else p.click
+            p.goto(self.url+'#desk')
+            expect(p.locator('.display').last).to_have_attribute('aria-label','Still: CALL')
+            self.assertTrue(p.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            p.screenshot(path=OUT/f'desk-{width}.png',full_page=True)
+            for sec, text in [(10,'CALL · cleared at 10s'),(12,'MEET · expired at 12s unseen'),(14,'BUILD · showing · waited 11s')]:
+                click('#next')
+                self.assertEqual(p.input_value('#seek'),str(sec))
+                self.assertIn(text,p.inner_text('#outcomes'))
+                self.assertEqual(p.locator('.display').last.get_attribute('aria-label'),'Still: '+('BUILD' if sec==14 else 'CLOCK'))
+            p.fill('#to','2'); self.assertTrue(p.is_disabled('#flow'))
+            p.fill('#to','18'); p.get_by_label('Clear (s)').first.fill('13')
+            click('#share');p.reload()
+            self.assertIn('BUILD · cleared at 13s',p.inner_text('#outcomes'))
+            self.assertIn('Quiet until 18s',p.inner_text('#reason'))
+            p.get_by_label('Clear (s)').first.fill('24');self.assertTrue(p.is_disabled('#share'))
+            p.close()
+
     def test_output(self):
         p=self.page(1280)
         p.locator('.line input[type=number]').nth(1).fill('4')
@@ -74,7 +95,7 @@ class Rehearsal(unittest.TestCase):
         path=OUT/'rehearsal-flow.json'
         download.value.save_as(path)
         flow=json.loads(path.read_text())
-        self.assertEqual([n['type'] for n in flow],['tab','inject','inject','inject','function','debug'])
+        self.assertEqual([n['type'] for n in flow],['tab']+['inject']*8+['function','debug'])
         self.assertIn('demo',flow[-2]['func'])
         self.assertTrue(all(not n.get('once') for n in flow))
         print('Exported debug flow from',self.url)

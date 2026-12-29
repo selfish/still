@@ -307,6 +307,47 @@ footer {
   font: 16px monospace;
   max-width: 190px;
 }
+#quiet,
+#outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+#quiet label {
+  font-size: 14px;
+  display: grid;
+  gap: 6px;
+}
+#quiet input {
+  width: 112px;
+  font-size: 16px;
+}
+#quiet p {
+  flex: 1 1 240px;
+  font-size: 15px;
+}
+#outcomes span {
+  border-left: 4px solid var(--light);
+  padding: 3px 8px;
+  font: 14px system-ui;
+}
+.baseline {
+  color: #cccfc3;
+  font: 14px/1.4 system-ui;
+}
+.shade {
+  position: absolute;
+  inset-block: -4px;
+  background: repeating-linear-gradient(
+    120deg,
+    #c5b9ff40 0 3px,
+    transparent 3px 7px
+  );
+  border-inline: 1px solid #ddcdff;
+  pointer-events: none;
+}
 @media (max-width: 700px) {
   main {
     padding-top: 18px;
@@ -382,7 +423,7 @@ footer {
   }
   .line {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 42px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
   }
   .line label:first-child {
@@ -390,6 +431,7 @@ footer {
   }
   .line button {
     grid-column: 4;
+    justify-self: end;
     grid-row: 1;
   }
   .line label:not(:first-child) {

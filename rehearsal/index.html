@@ -9,9 +9,9 @@
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
     />
     <title>Still · Rehearsal</title>
-    <link rel="stylesheet" href="layout.css" />
-    <script defer src="engine.js"></script>
-    <script defer src="view.js"></script>
+    <link rel="stylesheet" href="layout.css?v=2" />
+    <script defer src="engine.js?v=2"></script>
+    <script defer src="view.js?v=2"></script>
   </head>
   <body>
     <main>
@@ -46,14 +46,44 @@
           /><button id="next">Next change →</button>
         </div>
         <p id="reason"></p>
+        <div id="outcomes" aria-label="Still outcomes"></div>
+        <p class="baseline">
+          Queue and Replace show arrivals only, without quiet or clears. NG also
+          supports named dismissal and scripts.
+        </p>
       </section>
       <section class="tools">
         <div>
           <h2>Change the scene</h2>
-          <p>Each row sends one alert. Priority 5 wins. Newest breaks a tie.</p>
+          <p>
+            Highest priority wins, then newest. Clear at a scene second to
+            acknowledge early.
+          </p>
         </div>
         <button id="share">Copy scene link</button>
       </section>
+      <div id="quiet">
+        <label
+          >Quiet from (s)<input
+            type="number"
+            min="0"
+            max="119"
+            placeholder="Off"
+            id="from"
+        /></label>
+        <label
+          >Until (s)<input
+            type="number"
+            min="1"
+            max="120"
+            placeholder="Off"
+            id="to"
+        /></label>
+        <p>
+          Only priority 5 breaks through. Deadlines keep running. Leave both
+          blank for no quiet time.
+        </p>
+      </div>
       <div id="rows"></div>
       <p id="notice" role="status"></p>
       <div class="tools foot">
@@ -65,9 +95,11 @@
           Use these rules with AWTRIX NG <span>Node-RED ↗</span>
         </summary>
         <p>
-          Export a flow with one test button per signal. Run it in Node-RED to
-          see the MQTT messages in Debug. Nothing publishes by default. Arrival
-          times come from button presses instead of the timeline.
+          Export start, clear and quiet buttons. Run them in Node-RED to see
+          MQTT messages in Debug. Nothing publishes. Presses replace the example
+          timings, including clear and quiet. For daily windows send true and
+          false on <code>quiet</code> at the boundaries. Quiet starts off on
+          redeploy.
         </p>
         <div class="tools">
           <label

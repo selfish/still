@@ -52,4 +52,71 @@ test("exported Node-RED flow interrupts, resumes, suppresses retained input, cle
     bodies.map((m) => [m.text, m.durationMs]),
     messages.at(-1).topic,
   );
+  messages.length = 0;
+  for (const id of [
+    "in_0",
+    "quiet_0",
+    "in_2",
+    "clear_2",
+    "in_1",
+    "clear_1",
+    "quiet_1",
+  ]) {
+    helper.getNode("still_" + id).receive({});
+    await wait(70);
+  }
+  const dismiss = "demo/cmd/notify/dismiss/still";
+  assert.deepEqual(
+    messages.map((m) => (m.payload ? JSON.parse(m.payload).text : m.topic)),
+    ["WASHED", dismiss, "DOOR", dismiss, "WASHED"],
+  );
+  assert.ok(JSON.parse(messages.at(-1).payload).durationMs < 3800);
+});
+
+test("generated Function matches every second of Quiet desk, including a hidden expiry", () => {
+  const { scenario, compare, makeFlow } = require("./rehearsal/engine.js");
+  const events = scenario([
+    ["BUILD", 0, 24, 2],
+    ["MEET", 4, 8, 4],
+    ["CALL", 8, 4, 5, 10],
+    ["TESTS", 15, 8, 3],
+  ]);
+  const { tracks, end } = compare(events, [3, 14]);
+  const run = new Function(
+    "msg",
+    "node",
+    "context",
+    "Date",
+    "setTimeout",
+    makeFlow(events, "demo").at(-2).func,
+  );
+  let shown = null,
+    until = 0,
+    now = 0;
+  const context = new Map(),
+    timers = [];
+  const node = {
+    send(m) {
+      const body = m.payload && JSON.parse(m.payload);
+      shown = body.text || null;
+      until = now + (body.durationMs || 0);
+    },
+  };
+  function input(topic, payload) {
+    run({ topic, payload }, node, context, { now: () => now }, (fn, delay) =>
+      timers.push({ fn, at: now + delay }),
+    );
+  }
+  for (let t = 0; t <= end; t++) {
+    now = t * 1000;
+    if (now >= until) shown = null;
+    for (const timer of timers) if (timer.at === now) timer.fn();
+    if (t === 3 || t === 14) input("quiet", t === 3);
+    for (const e of events)
+      if (e.at === t || e.clear === t)
+        input("signal/" + (e.seq + 1), e.at === t);
+    const winner = tracks[2].find((b) => b.start <= t && t < b.end);
+    assert.equal(shown, winner?.text ?? null, `at ${t}s`);
+    if (winner) assert.equal(until, winner.until * 1000);
+  }
 });

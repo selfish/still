@@ -13,8 +13,8 @@ const presets = [
   ],
   [
     ["BUILD", 0, 24, 2],
-    ["MEET", 4, 15, 4],
-    ["CALL", 8, 4, 5],
+    ["MEET", 4, 8, 4],
+    ["CALL", 8, 4, 5, 10],
     ["TESTS", 15, 8, 3],
   ],
 ];
@@ -100,7 +100,7 @@ function display(lane, event) {
     for (let x = 0; x < 32; x++) {
       const i = x - offset,
         ch = text[Math.floor(i / 4)];
-      const on = ch && i % 4 < 3 && glyphs[ch][y - 1] & (4 >> i % 4);
+      const on = ch && i % 4 < 3 && glyphs[ch][y - 1] & (4 >> (i % 4));
       ctx.fillStyle = on ? event?.color || "#adafa0" : "#22251f";
       ctx.fillRect(x * 8, y * 8, 6, 6);
     }
@@ -120,19 +120,46 @@ function update(t) {
   });
   const [q, r, s] = active;
   const note = [];
+  const quiet = model.quiet;
+  if (quiet && quiet[0] <= time && time < quiet[1])
+    note.push(`Quiet until ${quiet[1]}s. Only priority 5 can interrupt.`);
+  $("outcomes").replaceChildren(
+    ...events.map((e) => {
+      const stop = e.clear ?? e.until;
+      const seen = model.tracks[2].filter(
+        (b) => b.seq === e.seq && b.start <= time,
+      );
+      const wait =
+        Math.min(time, stop) -
+        e.at -
+        seen.reduce((n, b) => n + Math.min(time, b.end) - b.start, 0);
+      let status =
+        time < e.at
+          ? `starts at ${e.at}s`
+          : time >= stop
+            ? `${e.clear != null ? "cleared" : "expired"} at ${stop}s${!seen.length ? " unseen" : ""}`
+            : s?.seq === e.seq
+              ? "showing"
+              : "waiting";
+      if (wait > 0) status += ` · waited ${wait}s`;
+      const item = el("span", "", `${e.text} · ${status}`);
+      item.style.setProperty("--light", e.color);
+      return item;
+    }),
+  );
   if (s) {
     const waiting = events.filter(
-      (e) => e.at <= time && time < e.until && e.seq !== s.seq,
+      (e) => e.at <= time && time < (e.clear ?? e.until) && e.seq !== s.seq,
     );
-    const resumed = s.start > s.at;
+    const resumed = model.tracks[2].some(
+      (b) => b.seq === s.seq && b.start < s.start,
+    );
     note.push(
-      `${s.text} ${resumed ? "returns" : "wins"} at priority ${s.rank}${waiting.some((e) => e.rank === s.rank) ? " on a newer arrival" : ""}. ${s.until - time}s left.`,
+      `${s.text} ${resumed ? "returns" : "wins"} at priority ${s.rank}${waiting.some((e) => e.rank === s.rank) ? " on a tie" : ""}. ${s.until - time}s to expiry.${s.clear != null ? ` Clears at ${s.clear}s.` : ""}`,
     );
     if (r && r.seq !== s.seq)
       note.push(`Replace would show ${r.text} instead.`);
-    if (waiting.length)
-      note.push(`Waiting: ${waiting.map((e) => e.text).join(", ")}.`);
-  } else note.push("No fresh signals. Still gives the clock back.");
+  } else note.push("Still leaves the clock visible.");
   if (q && time >= q.until)
     note.push(`Queue is showing ${q.text} after its deadline.`);
   else if (q && s && q.seq !== s.seq && r?.seq === s.seq)
@@ -146,12 +173,13 @@ function pause() {
 }
 function values() {
   return [...$("rows").children].map((row) => {
-    const [txt, at, life, rank] = row.querySelectorAll("input,select");
+    const [txt, at, life, rank, clear] = row.querySelectorAll("input,select");
     return [
       txt.value.toUpperCase().trim(),
       at.valueAsNumber,
       life.valueAsNumber,
       +rank.value,
+      clear.value || clear.validity.badInput ? clear.valueAsNumber : null,
     ];
   });
 }
@@ -161,6 +189,11 @@ function rebuild(t = time) {
   $("bridgeNote").textContent = "";
   try {
     events = scenario(values());
+    const fields = [$("from"), $("to")];
+    const quiet = fields.some((f) => f.value || f.validity.badInput)
+      ? quietWindow(fields.map((f) => f.valueAsNumber))
+      : null;
+    model = compare(events, quiet);
   } catch (err) {
     events = null;
     $("notice").textContent = err.message + " Showing the last valid scene.";
@@ -169,7 +202,6 @@ function rebuild(t = time) {
     $(id).disabled = !events;
   if (!events) return;
   $("add").disabled = events.length >= 5;
-  model = compare(events);
   $("seek").max = model.end;
   lanes.forEach((lane, i) => {
     lane.track.replaceChildren();
@@ -192,14 +224,27 @@ function rebuild(t = time) {
       });
       lane.track.append(bar);
     }
+    if (i === 2 && model.quiet) {
+      const [from, to] = model.quiet;
+      const shade = el("i", "shade");
+      shade.style.left = position(from);
+      shade.style.width = position(to - from);
+      labels.push(`Quiet ${from}–${to}s`);
+      lane.track.append(shade);
+    }
     lane.track.setAttribute("role", "img");
     lane.track.setAttribute("aria-label", labels.join(", "));
     lane.track.append(lane.needle);
   });
   update(t);
 }
-function load(rows, t) {
+function load(rows, t, quiet) {
   const list = scenario(rows);
+  if (quiet !== undefined) {
+    if (quiet !== null) quietWindow(quiet);
+    $("from").value = quiet?.[0] ?? "";
+    $("to").value = quiet?.[1] ?? "";
+  }
   $("rows").replaceChildren();
   for (const e of list) {
     const row = el("div", "line");
@@ -224,6 +269,7 @@ function load(rows, t) {
     input("Start (s)", e.at, "number", 60);
     input("Life (s)", e.life, "number", 60);
     input("Priority", e.rank, "select");
+    input("Clear (s)", e.clear ?? "", "number", 119);
     const del = el("button", "", "×");
     del.setAttribute("aria-label", "Remove signal " + (e.seq + 1));
     del.disabled = list.length <= 2;
@@ -247,7 +293,7 @@ function custom() {
   if (location.hash)
     history.replaceState(null, "", location.pathname + location.search);
 }
-$("rows").oninput = () => {
+$("quiet").oninput = $("rows").oninput = () => {
   custom();
   rebuild();
 };
@@ -263,7 +309,7 @@ $("preset").onchange = () => {
 $("reset").onclick = () => {
   custom();
   $("preset").selectedIndex = example;
-  load(presets[example], 9);
+  load(presets[example], 9, example === 2 ? [3, 14] : null);
 };
 $("seek").oninput = () => {
   pause();
@@ -284,11 +330,16 @@ $("next").onclick = () => {
   pause();
   const times = model.tracks
     .flatMap((track) => track.flatMap((s) => [s.start, s.end]))
+    .concat(
+      model.quiet ?? [],
+      events.flatMap((e) => [e.at, e.clear ?? e.until]),
+    )
     .filter((t) => t > time);
   update(times.length ? Math.min(...times) : 0);
 };
 $("share").onclick = async () => {
-  const hash = "#v1=" + encodeURIComponent(JSON.stringify([values(), time]));
+  const hash =
+    "#v1=" + encodeURIComponent(JSON.stringify([values(), time, model.quiet]));
   history.replaceState(null, "", hash);
   try {
     await navigator.clipboard.writeText(location.href);
@@ -316,16 +367,24 @@ $("flow").onclick = () => {
 function openScene() {
   example = 0;
   $("preset").selectedIndex = 0;
+  if (location.hash === "#desk") {
+    example = 2;
+    $("preset").selectedIndex = example;
+    load(presets[example], 9, [3, 14]);
+    return;
+  }
   try {
     if (location.hash.startsWith("#v1=")) {
       if (location.hash.length > 1500) throw Error();
-      const [rows, t] = JSON.parse(decodeURIComponent(location.hash.slice(4)));
+      const [rows, t, quiet = null] = JSON.parse(
+        decodeURIComponent(location.hash.slice(4)),
+      );
       if (!Number.isInteger(t) || t < 0 || t > 360) throw Error();
-      load(rows, t);
+      load(rows, t, quiet);
       $("preset").value = "custom";
-    } else load(presets[0], 9);
+    } else load(presets[0], 9, null);
   } catch {
-    load(presets[0], 9);
+    load(presets[0], 9, null);
     $("notice").textContent = "Invalid link. Showing the kitchen example.";
   }
 }
