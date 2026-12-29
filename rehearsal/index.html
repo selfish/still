@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Still · Rehearsal</title>
+    <link rel="stylesheet" href="layout.css" />
+    <script defer src="engine.js"></script>
+    <script defer src="view.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="../" class="brand"><i></i>Still</a>
+        <nav>
+          <a href="../">Playground</a><a href="../?studio">Signal Studio</a>
+        </nav>
+      </header>
+      <section class="intro">
+        <div>
+          <small>Rehearsal &nbsp; / &nbsp; 01</small>
+          <h1>What gets the screen?</h1>
+        </div>
+        <select id="preset" aria-label="Example scene">
+          <option>A busy kitchen</option>
+          <option>Leaving home</option>
+          <option>Quiet desk</option>
+          <option value="custom" hidden>Custom scene</option>
+        </select>
+      </section>
+      <section id="theatre" aria-label="Compare display policies">
+        <div id="lanes"></div>
+        <div id="transport">
+          <button id="play">Play</button><output id="time" for="seek"></output
+          ><input
+            type="range"
+            id="seek"
+            min="0"
+            value="9"
+            aria-label="Time in seconds"
+          /><button id="next">Next change →</button>
+        </div>
+        <p id="reason"></p>
+      </section>
+      <section class="tools">
+        <div>
+          <h2>Change the scene</h2>
+          <p>Each row sends one alert. Priority 5 wins. Newest breaks a tie.</p>
+        </div>
+        <button id="share">Copy scene link</button>
+      </section>
+      <div id="rows"></div>
+      <p id="notice" role="status"></p>
+      <div class="tools foot">
+        <button id="add">＋ Add signal</button
+        ><button id="reset">Reset example</button>
+      </div>
+      <details id="bridge">
+        <summary>
+          Use these rules with AWTRIX NG <span>Node-RED ↗</span>
+        </summary>
+        <p>
+          Export a flow with one test button per signal. Run it in Node-RED to
+          see the MQTT messages in Debug. Nothing publishes by default. Arrival
+          times come from button presses instead of the timeline.
+        </p>
+        <div class="tools">
+          <label
+            >MQTT prefix
+            <input
+              id="prefix"
+              value="awtrixNG"
+              maxlength="48"
+              spellcheck="false" /></label
+          ><button id="flow">Export test flow</button>
+        </div>
+        <p id="bridgeNote" role="status"></p>
+        <p>
+          For an integration, send boolean true to start or refresh a signal and
+          false to clear it, with topic <code>signal/1</code>,
+          <code>signal/2</code>, etc. Only use fresh events. The flow drops
+          retained inputs and outputs non-retained commands. Keep it
+          disconnected until you have checked the topic and payload.
+        </p>
+        <p>
+          This assumes one notification writer and an empty device queue. A
+          competing writer, a device button, network delay or a restart can
+          change the result. No clock, broker or Home Assistant connection runs
+          on this site.
+        </p>
+      </details>
+      <footer>
+        Queue and Replace model AWTRIX NG’s
+        <a
+          href="https://blueforcer.github.io/awtrix-ng/esp32/reference/payload/#hold-and-stack"
+          >stack settings</a
+        >
+        with fixed durations, no holds and no scrolling. Still runs before the
+        device. Pixel lettering is illustrative, not a firmware emulator. Scene
+        links contain the labels and timings you enter, not the MQTT prefix.
+      </footer>
+    </main>
+  </body>
+</html>

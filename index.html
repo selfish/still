@@ -482,12 +482,17 @@
     #connection::before { content:'●'; color:#47805c; margin-right:8px }
     #connection.lost::before { color:#bc461c }
     [data-live] .transport, [data-live] #offline, [data-live] #playground details { display:none }
+    .rehearse { display:flex; align-items:center; justify-content:space-between; padding:15px 0; gap:15px; border-bottom:1px solid #cbc9be; color:#30352c; text-decoration:none; font-size:18px }
+    .rehearse small { color:#98421d; white-space:nowrap }
+    .rehearse:hover span { text-decoration:underline }
+    @media(max-width:560px){.rehearse{font-size:16px;gap:8px}.rehearse small{font-size:12px}}
   </style>
   <main>
     <header>
       <h1><i></i>Still</h1>
       <button id="studio" aria-expanded="false" aria-controls="editor">Signal Studio</button>
     </header>
+    <a class="rehearse" href="https://still.nit.ai/rehearsal/"><span>Three alerts, one screen. Which wins?</span><small>Rehearsal ↗</small></a>
     <section class="devices" aria-label="Simulated displays">
       <figure>
         <div class="case">

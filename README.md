@@ -1,12 +1,20 @@
 # Still · ambient playground
 
-[Open Signal Studio](https://still.nit.ai/?studio) · [Try the playground](https://still.nit.ai/)
+[Rehearse competing alerts](https://still.nit.ai/rehearsal/) · [Open Signal Studio](https://still.nit.ai/?studio) · [Try the playground](https://still.nit.ai/)
 
 Design a signal and send it to both displays in your browser. No install, account or device required. The hosted playground never connects to the optional companion. For offline use, open `index.html` directly.
 
 Pause, tap Laundry and Courier, then scrub to 20 seconds: the courier expires and laundry returns. Toggle Offline and advance to 55 seconds. Reconnecting won't resurrect stale laundry. Try Quiet with a meeting and a kitchen timer. Reset clears the replay, not your design.
 
 The clock is local; the one-pixel header marks the weekday from Monday to Sunday. The first signal starts a two-minute simulation. Events use whole seconds; changing the past forks the replay. Expand **Under the glass** for the latest five records. `decide(stream, t)` consumes ordered signals and switches; the Bar and Tile render the same decision independently. Only synthetic events, in memory.
+
+## Rehearsal
+
+Open [Rehearsal](https://still.nit.ai/rehearsal/) to compare three ways to handle the same arrivals. At 9s, the default kitchen shows WASHED in a queue, RAIN with replacement, and DOOR with priority. Change the deadlines, step through the differences, or copy a URL to reproduce a scene. The fragment contains labels and timings; avoid private text.
+
+**Queue** and **Replace** model the documented [AWTRIX NG notification stack](https://blueforcer.github.io/awtrix-ng/esp32/reference/payload/#hold-and-stack) in isolation. The same duration is used as a freshness deadline in Still. A priority winner can resume only until its original deadline, never for a fresh lifetime. Ties favor later arrivals, then later rows. This is a policy comparison, not firmware emulation. AWTRIX NG can implement richer policies with scripting too.
+
+**Export test flow** produces a Node-RED flow with manual Inject buttons, one Function, and Debug only. Import into a test workspace. Each button starts one source; `signal/1` etc. take boolean `true` to refresh or `false` to withdraw it. The flow uses arrival time, not the example timeline, and forgets state on redeploy. It ignores retained inputs; filter stale or untrusted upstream events before this flow. There are no MQTT nodes or credentials. Inspect `msg.topic` and `msg.payload` against the [NG MQTT reference](https://blueforcer.github.io/awtrix-ng/esp32/reference/mqtt/) before considering a real clock. Messages use named notifications, `stack:false` and remaining `durationMs`, not AWTRIX 3 syntax. Assume one writer, no other queued notifications, a stable clock and no device-side dismissal. No hardware is required or controlled by the website.
 
 ## Signal Studio
 
@@ -38,6 +46,16 @@ Only use synthetic signals on a trusted machine. No authentication: other local 
 **Next adapter (not connected):** On the same host, map one allowlisted Home Assistant state or MQTT topic to a fixed exported design. On a fresh rising edge send that file; on reset clear it. Ignore retained, expired or out-of-order messages; never turn payloads into commands or filenames. Keep broker access outside Still.
 
 ## Regression test
+
+`uv run --with playwright python -m unittest test_rehearsal` runs the comparison and exports a short test scene. Set `STILL_TEST_LIVE=1` to run against the public site. To exercise the exported Inject and Function nodes with a test sink instead of Debug, run from the repository root (Node 22):
+
+```sh
+repo="$PWD"
+tests=$(mktemp -d)
+(cd "$tests" && npm install --ignore-scripts --no-fund --no-audit node-red@5.0.12 node-red-node-test-helper@0.3.5 && NODE_PATH="$PWD/node_modules" node --test "$repo/test_flow.cjs")
+```
+
+The temporary npm directory is disposable. No Node dependency is needed to serve the website.
 
 `uv run --offline --with playwright python -B test_companion.py` starts and closes an ephemeral loopback listener, checks rejected requests and takes an actual browser export through CLI input to both displays.
 
